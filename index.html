@@ -658,6 +658,7 @@ th,td{padding:10px 12px;}
 <button class="nav-btn hidden" id="nav-vouchers" onclick="switchTab('vouchers',this)">🎟️ Vouchers</button>
 <button class="nav-btn hidden" id="nav-approvals" onclick="switchTab('approvals',this)">✅ Approvals</button>
 <button class="nav-btn hidden" id="nav-reports" onclick="switchTab('reports',this)">📊 Reports</button>
+<button class="nav-btn hidden" id="nav-expiry-preview" onclick="switchTab('expiry-preview',this)">⏰ Expiry Preview</button>
 <button class="nav-btn hidden" id="nav-backup" onclick="switchTab('backup',this)">💾 Backup</button>
 <button class="nav-btn" id="nav-login" onclick="showLogin()">🔐 Login</button>
 <button class="nav-btn" id="nav-admin-btn" onclick="showAdminLogin()">⚙️ Admin</button>
@@ -741,6 +742,8 @@ th,td{padding:10px 12px;}
 <div class="stats-grid">
 <div class="stat-card" style="background:linear-gradient(135deg,var(--success) 0%,#34d399 100%);"><div class="number" id="stat-total-earned">0</div><div class="label">Total Earned</div></div>
 <div class="stat-card" style="background:linear-gradient(135deg,var(--danger) 0%,#f87171 100%);"><div class="number" id="stat-total-spent">0</div><div class="label">Total Spent</div></div>
+<div class="stat-card" style="background:linear-gradient(135deg,#d97706 0%,#fbbf24 100%);"><div class="number" id="stat-expiring">0</div><div class="label" id="stat-expiring-label">Expiring 31 Dec</div></div>
+<div class="stat-card" style="background:linear-gradient(135deg,#2563eb 0%,#60a5fa 100%);"><div class="number" id="stat-carry">0</div><div class="label">Carried Forward</div></div>
 </div>
 </div>
 <!-- EMPLOYEE: ACTIVITY HISTORY TAB -->
@@ -1151,6 +1154,14 @@ th,td{padding:10px 12px;}
 </div>
 </div>
 <!-- ADMIN: BACKUP & RESTORE TAB -->
+<div id="tab-expiry-preview" class="tab-content">
+<div class="card">
+<h2>⏰ Expiry Preview</h2>
+<p style="color:var(--text-muted);margin-bottom:18px;">Rule: when points are spent, expiring points are used first, then carried-forward points. Unspent expiring points are removed automatically on 1 January (shown in history as EXPIRED). Carried-forward points never expire. This table shows what would be removed at the next 31 December. Nothing is changed by viewing this page.</p>
+<div id="expiry-preview-summary" style="margin-bottom:14px;font-weight:600;"></div>
+<div style="overflow-x:auto;"><table><thead><tr><th>Employee</th><th>ID</th><th>Current Points</th><th>Carried Forward</th><th>Will Expire</th><th>Balance After</th></tr></thead><tbody id="expiry-preview-tbody"></tbody></table></div>
+</div>
+</div>
 <div id="tab-backup" class="tab-content">
 <div class="card">
 <h2> Backup & Restore</h2>
@@ -1556,6 +1567,9 @@ if(isAdmin) { renderAdminActivityRecords(); updateDashboardStats(); }
 if(currentUser) renderEmployeeActivityHistory();
 if(currentProfileEmployee) renderEmployeeProfile();
 });
+db.ref('loyalty/expiryRuns').on('value', snap => { expiryRuns = snap.val() || {}; expiryFlags.runs = true; maybeRunExpiry(); if(isAdmin && document.getElementById('tab-expiry-preview').classList.contains('active')) renderExpiryPreview(); });
+db.ref('loyalty/employees').on('value', () => { expiryFlags.emp = true; maybeRunExpiry(); });
+db.ref('loyalty/employeeActivities').on('value', () => { expiryFlags.act = true; maybeRunExpiry(); if(currentUser) updateWalletDisplays(); });
 db.ref('loyalty/branding').on('value', snap => {
 branding = snap.val() || {};
 applyBranding();
@@ -1596,6 +1610,7 @@ if(tab === 'available' && currentUser) renderAvailableServices();
 if(tab === 'my-requests' && currentUser) renderMyRequests();
 if(tab === 'transactions' && currentUser) renderEmployeeTransactions();
 if(tab === 'dashboard') updateDashboardStats();
+if(tab === 'expiry-preview' && isAdmin) renderExpiryPreview();
 if(tab === 'employee-points' && isAdmin) renderAdminActivityRecords();
 if(tab === 'admin-activities' && isAdmin) renderActivities();
 if(tab === 'admin-services' && isAdmin) renderServices();
@@ -1631,9 +1646,9 @@ function showForgotPassword() { document.querySelectorAll('.tab-content').forEac
 function updateNavVisibility() {
 const isLoggedIn = currentUser !== null;
 const isAdminMode = isAdmin;
-['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
+['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
 if(isAdminMode) {
-['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
+['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
 document.getElementById('nav-login').classList.remove('hidden');
 document.getElementById('nav-login').innerText = '👤 Employee Login';
 } else if(isLoggedIn) {
@@ -1773,6 +1788,57 @@ showAlert('Expiry notice saved successfully!', 'success');
 applyBranding();
 });
 }
+// ============ POINTS EXPIRY (expiring first, auto-expire 31 Dec) ============
+const EXPIRY_START_YEAR = 2026;
+let expiryRuns = {};
+const expiryFlags = {emp:false, act:false, runs:false};
+const expiryInFlight = {};
+const EXPIRY_NEVER_LIST = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
+function recNever(r) { if(r.neverExpires === true) return true; if(r.neverExpires === false) return false; return EXPIRY_NEVER_LIST.some(a => String(r.activityName || '').toLowerCase().includes(a)); }
+function recExpiryYear(r) { if(r.expiryDate) { const y = parseInt(String(r.expiryDate).slice(0,4)); if(y) return y; } const y2 = Number(r.year); if(y2) return y2; return new Date(r.activityDate || r.createdAt || Date.now()).getFullYear(); }
+function empRecords(emp) { return employeeActivities.filter(r => String(r.employeeId) === String(emp.employeeId)); }
+function carryEarned(emp) { return empRecords(emp).filter(recNever).reduce((s,r) => s + (Number(r.points) || 0), 0); }
+function getBuckets(emp) { const pts = Math.max(0, emp.points || 0); const carry = Math.min(pts, carryEarned(emp)); return {carry: carry, expiring: pts - carry}; }
+function planExpiry(emp, lastYear) {
+const plans = []; let X = 0; let pts = Math.max(0, emp.points || 0);
+const carryE = carryEarned(emp); const recs = empRecords(emp).filter(r => !recNever(r));
+for(let Y = EXPIRY_START_YEAR; Y <= lastYear; Y++) {
+const done = (expiryRuns[Y] || {})[emp.id];
+if(done) { X += Number(done.amount) || 0; continue; }
+const E = recs.filter(r => recExpiryYear(r) <= Y).reduce((s,r) => s + (Number(r.points) || 0), 0);
+const carry = Math.min(pts, carryE);
+const amt = Math.max(0, Math.min(E - X - (emp.totalSpent || 0), pts - carry));
+plans.push({year: Y, amount: amt}); X += amt; pts -= amt;
+}
+return plans;
+}
+function applyExpiry(emp, p) {
+const key = p.year + '_' + emp.id; if(expiryInFlight[key]) return; expiryInFlight[key] = true;
+db.ref('loyalty/expiryRuns/' + p.year + '/' + emp.id).transaction(cur => cur ? undefined : {amount: p.amount, ts: Date.now()}).then(res => {
+if(!res.committed || p.amount <= 0) return;
+return db.ref('loyalty/employees/' + emp.id + '/points').transaction(v => Math.max(0, (v || 0) - p.amount)).then(r2 => {
+return db.ref('loyalty/transactions').push({ employeeId: emp.employeeId, employeeName: emp.name, type: 'expire', activityName: 'Points expired on 31 Dec ' + p.year, points: p.amount, runningBalance: r2.snapshot.val() || 0, addedBy: 'system', timestamp: Date.now(), expiryYear: p.year });
+});
+}).catch(err => { console.error('Expiry failed', err); });
+}
+function maybeRunExpiry() {
+if(!(expiryFlags.emp && expiryFlags.act && expiryFlags.runs)) return;
+if(!employees.length) return;
+const cy = new Date().getFullYear(); if(cy - 1 < EXPIRY_START_YEAR) return;
+const list = isAdmin ? employees : (currentUser ? employees.filter(e => e.id === currentUser.id) : []);
+list.forEach(emp => { planExpiry(emp, cy - 1).forEach(p => applyExpiry(emp, p)); });
+}
+function renderExpiryPreview() {
+const tbody = document.getElementById('expiry-preview-tbody'); if(!tbody) return;
+const cy = new Date().getFullYear(); let total = 0, affected = 0;
+const rows = employees.slice().sort((a,b) => String(a.name).localeCompare(String(b.name))).map(emp => {
+const b = getBuckets(emp); const will = planExpiry(emp, Math.max(cy, EXPIRY_START_YEAR)).reduce((s,p) => s + p.amount, 0);
+total += will; if(will > 0) affected++;
+return '<tr><td><strong>' + (emp.name || '') + '</strong></td><td>' + (emp.employeeId || '') + '</td><td>' + (emp.points || 0) + '</td><td>' + b.carry + '</td><td style="color:var(--danger-dark);font-weight:700;">' + (will ? '-' + will : '0') + '</td><td><strong>' + Math.max(0, (emp.points || 0) - will) + '</strong></td></tr>';
+});
+tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">No employees</td></tr>';
+document.getElementById('expiry-preview-summary').innerText = affected + ' employee(s) would lose a total of ' + total + ' points at the next expiry (31 Dec ' + cy + ').';
+}
 // ============ WALLET & STATS ============
 function updateWalletDisplays() {
 if(!currentUser) return;
@@ -1782,6 +1848,7 @@ document.getElementById('wallet-employee-name').innerText = emp.name;
 document.getElementById('wallet-balance').innerText = emp.points || 0;
 document.getElementById('stat-total-earned').innerText = emp.totalEarned || 0;
 document.getElementById('stat-total-spent').innerText = emp.totalSpent || 0;
+try { const b = getBuckets(emp); document.getElementById('stat-expiring').innerText = b.expiring; document.getElementById('stat-carry').innerText = b.carry; document.getElementById('stat-expiring-label').innerText = 'Expiring 31 Dec ' + new Date().getFullYear(); } catch(e) {}
 currentUser.points = emp.points || 0;
 currentUser.totalEarned = emp.totalEarned || 0;
 currentUser.totalSpent = emp.totalSpent || 0;
@@ -2394,7 +2461,7 @@ if(monthFilter) myTrans = myTrans.filter(t => { const d = new Date(t.timestamp);
 if(yearFilter) myTrans = myTrans.filter(t => { const d = new Date(t.timestamp); return d.getFullYear() === parseInt(yearFilter); });
 myTrans.sort((a,b) => b.timestamp - a.timestamp);
 const tbody = document.getElementById('employee-transactions-tbody');
-tbody.innerHTML = myTrans.length === 0 ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No transactions yet</td></tr>' : myTrans.map(t => { const typeIcon = t.type === 'earn' ? '📈' : t.type === 'spend' ? '📉' : t.type === 'reverse' ? '↩️' : '↩️'; const typeClass = t.type === 'earn' ? 'earn' : t.type === 'spend' ? 'spend' : t.type === 'reverse' ? 'cancel' : 'cancel'; const pointsDisplay = t.type === 'earn' ? `+${t.points}` : t.type === 'spend' ? `-${t.points}` : t.type === 'reverse' ? `-${Math.abs(t.points)} (Reversed)` : `+${t.points} (refunded)`; return `<tr><td>${new Date(t.timestamp).toLocaleDateString()}</td><td><span class="transaction-points ${typeClass}">${typeIcon} ${t.type.toUpperCase()}</span></td><td><strong>${t.activityName || t.serviceName || 'N/A'}</strong><br><small>${t.addedBy ? 'By: ' + t.addedBy : ''}</small></td><td class="transaction-points ${typeClass}">${pointsDisplay}</td><td><strong>${t.runningBalance || 0}</strong></td></tr>`}).join('');
+tbody.innerHTML = myTrans.length === 0 ? '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No transactions yet</td></tr>' : myTrans.map(t => { const typeIcon = t.type === 'earn' ? '📈' : t.type === 'spend' ? '📉' : t.type === 'reverse' ? '↩️' : '↩️'; const typeClass = t.type === 'earn' ? 'earn' : t.type === 'spend' ? 'spend' : t.type === 'reverse' ? 'cancel' : 'cancel'; const pointsDisplay = t.type === 'earn' ? `+${t.points}` : t.type === 'spend' ? `-${t.points}` : t.type === 'reverse' ? `-${Math.abs(t.points)} (Reversed)` : t.type === 'expire' ? `-${Math.abs(t.points)} (Expired)` : `+${t.points} (refunded)`; return `<tr><td>${new Date(t.timestamp).toLocaleDateString()}</td><td><span class="transaction-points ${typeClass}">${typeIcon} ${t.type.toUpperCase()}</span></td><td><strong>${t.activityName || t.serviceName || 'N/A'}</strong><br><small>${t.addedBy ? 'By: ' + t.addedBy : ''}</small></td><td class="transaction-points ${typeClass}">${pointsDisplay}</td><td><strong>${t.runningBalance || 0}</strong></td></tr>`}).join('');
 }
 // ============ EMPLOYEE: ACTIVITIES ============
 function renderEmployeeActivities() {
@@ -2782,7 +2849,7 @@ tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">
 tbody.innerHTML = myTrans.map(t => {
 const typeIcon = t.type === 'earn' ? '📈' : t.type === 'spend' ? '📉' : '↩️';
 const typeClass = t.type === 'earn' ? 'earn' : t.type === 'spend' ? 'spend' : 'cancel';
-const pointsDisplay = t.type === 'earn' ? `+${t.points}` : t.type === 'spend' ? `-${t.points}` : `${t.points > 0 ? '+' : ''}${t.points} (${t.type})`;
+const pointsDisplay = t.type === 'earn' ? `+${t.points}` : t.type === 'spend' ? `-${t.points}` : t.type === 'expire' ? `-${Math.abs(t.points)} (Expired)` : `${t.points > 0 ? '+' : ''}${t.points} (${t.type})`;
 return `<tr><td>${new Date(t.timestamp).toLocaleDateString()}</td><td><span class="transaction-points ${typeClass}">${typeIcon} ${t.type.toUpperCase()}</span></td><td><strong>${t.activityName || t.serviceName || 'N/A'}</strong><br><small>${t.addedBy ? 'By: ' + t.addedBy : ''}</small></td><td class="transaction-points ${typeClass}">${pointsDisplay}</td><td><strong>${t.runningBalance || 0}</strong></td></tr>`;
 }).join('');
 }
@@ -3087,13 +3154,13 @@ return false;
 });
 openingBalance = prevTrans.reduce((sum, t) => {
 if (t.type === 'earn') return sum + t.points;
-if (t.type === 'spend' || t.type === 'reverse' || t.type === 'cancel') return sum - Math.abs(t.points);
+if (t.type === 'spend' || t.type === 'reverse' || t.type === 'cancel' || t.type === 'expire') return sum - Math.abs(t.points);
 return sum;
 }, 0);
 }
 const periodTrans = filteredTransactions.filter(t => t.employeeId === emp.employeeId);
 const earned = periodTrans.filter(t => t.type === 'earn').reduce((sum, t) => sum + t.points, 0);
-const spent = periodTrans.filter(t => t.type === 'spend' || t.type === 'reverse' || t.type === 'cancel').reduce((sum, t) => sum + Math.abs(t.points), 0);
+const spent = periodTrans.filter(t => t.type === 'spend' || t.type === 'reverse' || t.type === 'cancel' || t.type === 'expire').reduce((sum, t) => sum + Math.abs(t.points), 0);
 const closingBalance = emp.points || 0;
 const totalPoints = openingBalance + earned;
 const monthName = monthFilter ? new Date(2024, parseInt(monthFilter)-1, 1).toLocaleString('default', { month: 'long' }) : 'All';
