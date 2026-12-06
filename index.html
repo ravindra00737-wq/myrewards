@@ -1567,9 +1567,9 @@ if(isAdmin) { renderAdminActivityRecords(); updateDashboardStats(); }
 if(currentUser) renderEmployeeActivityHistory();
 if(currentProfileEmployee) renderEmployeeProfile();
 });
-db.ref('loyalty/expiryRuns').on('value', snap => { expiryRuns = snap.val() || {}; expiryFlags.runs = true; maybeRunExpiry(); if(isAdmin && document.getElementById('tab-expiry-preview').classList.contains('active')) renderExpiryPreview(); });
-db.ref('loyalty/employees').on('value', () => { expiryFlags.emp = true; maybeRunExpiry(); });
+db.ref('loyalty/employees').on('value', () => { expiryFlags.emp = true; maybeRunExpiry(); if(isAdmin && document.getElementById('tab-expiry-preview').classList.contains('active')) renderExpiryPreview(); });
 db.ref('loyalty/employeeActivities').on('value', () => { expiryFlags.act = true; maybeRunExpiry(); if(currentUser) updateWalletDisplays(); });
+db.ref('loyalty/transactions').on('value', () => { expiryFlags.tx = true; maybeRunExpiry(); });
 db.ref('loyalty/branding').on('value', snap => {
 branding = snap.val() || {};
 applyBranding();
@@ -1790,43 +1790,78 @@ applyBranding();
 }
 // ============ POINTS EXPIRY (expiring first, auto-expire 31 Dec) ============
 const EXPIRY_START_YEAR = 2026;
-let expiryRuns = {};
-const expiryFlags = {emp:false, act:false, runs:false};
+const expiryFlags = {emp:false, act:false, tx:false};
 const expiryInFlight = {};
 const EXPIRY_NEVER_LIST = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
 function recNever(r) { if(r.neverExpires === true) return true; if(r.neverExpires === false) return false; return EXPIRY_NEVER_LIST.some(a => String(r.activityName || '').toLowerCase().includes(a)); }
 function recExpiryYear(r) { if(r.expiryDate) { const y = parseInt(String(r.expiryDate).slice(0,4)); if(y) return y; } const y2 = Number(r.year); if(y2) return y2; return new Date(r.activityDate || r.createdAt || Date.now()).getFullYear(); }
-function empRecords(emp) { return employeeActivities.filter(r => String(r.employeeId) === String(emp.employeeId)); }
-function carryEarned(emp) { return empRecords(emp).filter(recNever).reduce((s,r) => s + (Number(r.points) || 0), 0); }
-function getBuckets(emp) { const pts = Math.max(0, emp.points || 0); const carry = Math.min(pts, carryEarned(emp)); return {carry: carry, expiring: pts - carry}; }
+// Replays the employee's history in time order. Spending uses expiring lots first (oldest year first), then carry-forward.
+function buildLedger(emp) {
+const ev = [];
+employeeActivities.filter(r => String(r.employeeId) === String(emp.employeeId)).forEach(r => ev.push({t: Number(r.createdAt) || new Date(r.activityDate || 0).getTime() || 0, k: 'earn', p: Number(r.points) || 0, never: recNever(r), y: recExpiryYear(r)}));
+transactions.filter(x => String(x.employeeId) === String(emp.employeeId) && (x.type === 'spend' || x.type === 'cancel')).forEach(x => ev.push({t: Number(x.timestamp) || 0, k: x.type, p: Math.abs(Number(x.points) || 0)}));
+const ey = emp.expiredYears || {};
+Object.keys(ey).forEach(y => ev.push({t: Number((ey[y] || {}).ts) || 0, k: 'expire', y: Number(y)}));
+ev.sort((a,b) => a.t - b.t);
+let carry = 0; let lots = [];
+const take = (n) => { lots.sort((a,b) => a.y - b.y); for(const l of lots) { if(n <= 0) break; const d = Math.min(l.amt, n); l.amt -= d; n -= d; } lots = lots.filter(l => l.amt > 0); const c = Math.min(carry, n); carry -= c; };
+ev.forEach(e => {
+if(e.k === 'earn') { if(e.never) carry += e.p; else lots.push({y: e.y, amt: e.p}); }
+else if(e.k === 'spend') take(e.p);
+else if(e.k === 'cancel') lots.push({y: new Date(e.t).getFullYear(), amt: e.p});
+else if(e.k === 'expire') lots = lots.filter(l => l.y > e.y);
+});
+// reconcile with the real stored balance (hand edits / imports have no history)
+const actual = Math.max(0, Number(emp.points) || 0);
+const total = carry + lots.reduce((s,l) => s + l.amt, 0);
+if(actual > total) { let uy = EXPIRY_START_YEAR; while(ey[uy]) uy++; lots.push({y: uy, amt: actual - total}); } // untracked points expire at the next pending 31 Dec
+else if(actual < total) take(total - actual);
+return {carry: carry, lots: lots};
+}
+function getBuckets(emp) { const L = buildLedger(emp); return {carry: L.carry, expiring: L.lots.reduce((s,l) => s + l.amt, 0)}; }
+// points that would expire at the end of each not-yet-processed year up to lastYear
 function planExpiry(emp, lastYear) {
-const plans = []; let X = 0; let pts = Math.max(0, emp.points || 0);
-const carryE = carryEarned(emp); const recs = empRecords(emp).filter(r => !recNever(r));
+const L = buildLedger(emp); const plans = []; const done = emp.expiredYears || {};
 for(let Y = EXPIRY_START_YEAR; Y <= lastYear; Y++) {
-const done = (expiryRuns[Y] || {})[emp.id];
-if(done) { X += Number(done.amount) || 0; continue; }
-const E = recs.filter(r => recExpiryYear(r) <= Y).reduce((s,r) => s + (Number(r.points) || 0), 0);
-const carry = Math.min(pts, carryE);
-const amt = Math.max(0, Math.min(E - X - (emp.totalSpent || 0), pts - carry));
-plans.push({year: Y, amount: amt}); X += amt; pts -= amt;
+if(done[Y]) continue;
+const amt = L.lots.filter(l => l.y <= Y).reduce((s,l) => s + l.amt, 0);
+plans.push({year: Y, amount: amt});
+L.lots = L.lots.filter(l => l.y > Y);
 }
 return plans;
 }
 function applyExpiry(emp, p) {
 const key = p.year + '_' + emp.id; if(expiryInFlight[key]) return; expiryInFlight[key] = true;
-db.ref('loyalty/expiryRuns/' + p.year + '/' + emp.id).transaction(cur => cur ? undefined : {amount: p.amount, ts: Date.now()}).then(res => {
-if(!res.committed || p.amount <= 0) return;
-return db.ref('loyalty/employees/' + emp.id + '/points').transaction(v => Math.max(0, (v || 0) - p.amount)).then(r2 => {
-return db.ref('loyalty/transactions').push({ employeeId: emp.employeeId, employeeName: emp.name, type: 'expire', activityName: 'Points expired on 31 Dec ' + p.year, points: p.amount, runningBalance: r2.snapshot.val() || 0, addedBy: 'system', timestamp: Date.now(), expiryYear: p.year });
-});
+let applied = 0;
+// one atomic change on the employee record: skips if this year is already marked, otherwise removes points and marks the year together
+db.ref('loyalty/employees/' + emp.id).transaction(cur => {
+if(!cur) return cur;
+if(cur.expiredYears && cur.expiredYears[p.year]) return;
+const pts = Number(cur.points) || 0; const amt = Math.min(p.amount, pts);
+cur.points = pts - amt; cur.expiredYears = cur.expiredYears || {}; cur.expiredYears[p.year] = {amount: amt, ts: Date.now(), balanceAfter: cur.points};
+applied = amt; return cur;
+}).then(res => {
+if(!res.committed || applied <= 0) return;
+const rec = res.snapshot.val().expiredYears[p.year];
+return ensureExpiryTx(emp, p.year, rec);
 }).catch(err => { console.error('Expiry failed', err); });
 }
+// The history line has a fixed key, so it can be written (or repaired later) any number of times without duplicates.
+function ensureExpiryTx(emp, year, rec) {
+if(!rec || !(Number(rec.amount) > 0)) return Promise.resolve();
+return db.ref('loyalty/transactions/expire_' + emp.id + '_' + year).transaction(cur => cur ? undefined : { employeeId: emp.employeeId, employeeName: emp.name, type: 'expire', activityName: 'Points expired on 31 Dec ' + year, points: Number(rec.amount), runningBalance: Number(rec.balanceAfter) || 0, addedBy: 'system', timestamp: Number(rec.ts) || Date.now(), expiryYear: year });
+}
 function maybeRunExpiry() {
-if(!(expiryFlags.emp && expiryFlags.act && expiryFlags.runs)) return;
+if(!(expiryFlags.emp && expiryFlags.act && expiryFlags.tx)) return;
 if(!employees.length) return;
 const cy = new Date().getFullYear(); if(cy - 1 < EXPIRY_START_YEAR) return;
 const list = isAdmin ? employees : (currentUser ? employees.filter(e => e.id === currentUser.id) : []);
-list.forEach(emp => { planExpiry(emp, cy - 1).forEach(p => applyExpiry(emp, p)); });
+list.forEach(emp => {
+planExpiry(emp, cy - 1).forEach(p => applyExpiry(emp, p));
+// repair: expiry already applied but its history line is missing (e.g. connection dropped in between)
+const ey = emp.expiredYears || {};
+Object.keys(ey).forEach(y => { const k = 'fix_' + emp.id + '_' + y; if(expiryInFlight[k]) return; if(transactions.some(x => x.type === 'expire' && String(x.employeeId) === String(emp.employeeId) && Number(x.expiryYear) === Number(y))) return; expiryInFlight[k] = true; ensureExpiryTx(emp, y, ey[y]).catch(err => { console.error('Expiry history repair failed', err); expiryInFlight[k] = false; }); });
+});
 }
 function renderExpiryPreview() {
 const tbody = document.getElementById('expiry-preview-tbody'); if(!tbody) return;
