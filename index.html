@@ -569,6 +569,19 @@ font-size:0.8rem;color:var(--text-muted);
 text-transform:uppercase;letter-spacing:0.04em;
 margin-top:4px;font-weight:600;
 }
+.emp-status-tabs{display:inline-flex;gap:6px;background:#f1f5f9;padding:5px;border-radius:12px;margin-bottom:20px;flex-wrap:wrap;}
+.emp-status-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:none;background:transparent;border-radius:9px;cursor:pointer;font-family:inherit;font-size:0.9rem;font-weight:700;color:var(--text-muted);transition:all 0.25s cubic-bezier(0.4,0,0.2,1);}
+.emp-status-tab:hover{color:var(--brand);background:var(--brand-50);}
+.emp-status-tab.active{background:#fff;color:var(--brand-dark);box-shadow:var(--shadow);}
+.emp-status-tab .count-pill{background:var(--brand-100);color:var(--brand-dark);padding:2px 9px;border-radius:20px;font-size:0.75rem;font-weight:800;}
+.emp-status-tab.active .count-pill{background:var(--brand);color:#fff;}
+.status-inactive{background:#f1f5f9;color:#475569;padding:5px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;border:1px solid #cbd5e1;text-transform:uppercase;letter-spacing:0.03em;}
+.item-row.is-inactive{border-left-color:var(--border-strong);background:#fcfcfd;}
+.item-row.is-inactive .item-points{color:var(--text-subtle);}
+@media(max-width:768px){
+.emp-status-tabs{display:flex;width:100%;margin-bottom:16px;}
+.emp-status-tab{flex:1;justify-content:center;padding:10px 12px;font-size:0.85rem;}
+}
 @media(max-width:1024px){
 .container{padding:0 20px;}
 .card{padding:24px;}
@@ -681,6 +694,7 @@ th,td{padding:10px 12px;}
 <div class="form-group"><label>Employee ID</label><input type="text" id="login-empid" placeholder="Enter your Employee ID"></div>
 <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="Enter your password"></div>
 <button class="btn btn-primary btn-full" onclick="employeeLogin()">Login</button>
+<div id="login-inactive-msg" style="display:none;margin-top:16px;background:var(--danger-light);border:1px solid #fca5a5;color:#991b1b;border-radius:var(--radius);padding:14px 16px;font-size:0.9rem;line-height:1.5;"></div>
 <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
 <button class="btn btn-outline btn-full" onclick="showSignup()">📝 New Employee? Sign Up</button>
 <button class="btn btn-outline btn-full" onclick="showForgotPassword()" style="margin-top:10px;">🔑 Forgot Password?</button>
@@ -1014,6 +1028,10 @@ th,td{padding:10px 12px;}
 <button class="btn btn-outline" onclick="downloadEmployeeTemplate()">📥 Download Template</button>
 <label class="btn btn-success" style="cursor:pointer;">📤 Bulk Import<input type="file" accept=".xlsx,.xls" style="display:none;" onchange="uploadEmployees(this)"></label>
 </div>
+<div class="emp-status-tabs" role="tablist">
+<button class="emp-status-tab active" id="emp-status-tab-active" role="tab" onclick="setEmployeeStatusView('active')">👥 Active <span class="count-pill" id="emp-count-active">0</span></button>
+<button class="emp-status-tab" id="emp-status-tab-inactive" role="tab" onclick="setEmployeeStatusView('inactive')">🚪 Inactive <span class="count-pill" id="emp-count-inactive">0</span></button>
+</div>
 <div class="sort-controls">
 <select id="employee-sort" onchange="renderEmployees()">
 <option value="name-asc">Sort by Name (A-Z)</option>
@@ -1248,6 +1266,7 @@ th,td{padding:10px 12px;}
 </div>
 <button class="btn btn-success btn-full" onclick="saveService()">💾 Save Service</button><button class="btn btn-outline btn-full" onclick="closeModal('service-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="employee-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;" id="employee-modal-title">Add Employee</h2><input type="hidden" id="employee-edit-id"><div class="form-group"><label>Employee ID *</label><input type="text" id="employee-empid"></div><div class="form-group"><label>Full Name *</label><input type="text" id="employee-name"></div><div class="form-group"><label>Department *</label><input type="text" id="employee-dept"></div><div class="form-group"><label>Available Reward Points *</label><input type="number" id="employee-points" min="0" value="0"></div><button class="btn btn-success btn-full" onclick="saveEmployee()">💾 Save Employee</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-modal')" style="margin-top:10px;">Cancel</button></div></div>
+<div id="employee-status-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;" id="employee-status-title">Mark Employee Inactive</h2><p id="employee-status-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div id="employee-status-note" style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;"></div><button class="btn btn-warning btn-full" id="employee-status-confirm" onclick="confirmEmployeeStatusChange()">🚪 Mark Inactive</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-status-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="redeem-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Redeem Service</h2><div id="redeem-details"></div><button class="btn btn-warning btn-full" onclick="confirmRedeem()">🎟️ Request Voucher</button><button class="btn btn-outline btn-full" onclick="closeRedeemModal()" style="margin-top:10px;">Cancel</button></div></div>
 <div id="ticket-modal" class="modal"><div class="modal-content" style="max-width:720px;"><h2 style="color:var(--brand);margin-bottom:15px;">🎟️ Service Voucher</h2><div id="voucher-content"></div><button class="btn btn-primary btn-full" onclick="downloadVoucherPDF()">📥 Download PDF</button><button class="btn btn-outline btn-full" onclick="closeModal('ticket-modal')" style="margin-top:10px;">Close</button></div></div>
 <div id="apply-behalf-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Apply on Behalf of Employee</h2><div class="form-group"><label>Select Employee *</label><select id="behalf-employee-select"></select></div><div class="form-group"><label>Select Service *</label><select id="behalf-service-select"></select></div><div id="behalf-service-details" style="background:#f8fafc;padding:15px;border-radius:8px;margin-bottom:15px;display:none;"></div><button class="btn btn-warning btn-full" onclick="confirmApplyBehalf()">🎟️ Generate Voucher</button><button class="btn btn-outline btn-full" onclick="closeModal('apply-behalf-modal')" style="margin-top:10px;">Cancel</button></div></div>
@@ -1665,6 +1684,8 @@ function employeeLogin() {
 const empId = document.getElementById('login-empid').value.trim();
 const password = document.getElementById('login-password').value;
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
+const inactiveMsg = document.getElementById('login-inactive-msg');
+inactiveMsg.style.display = 'none';
 db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', snap => {
 let found = null;
 let employeeKey = null;
@@ -1673,6 +1694,12 @@ const data = child.val();
 if(data.password === btoa(password)) { found = {id: child.key, ...data}; employeeKey = child.key; }
 });
 if(found) {
+if(isEmployeeInactive(found)) {
+inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
+inactiveMsg.style.display = 'block';
+document.getElementById('login-password').value = '';
+return;
+}
 currentUser = found;
 isAdmin = false;
 db.ref('loyalty/employees/' + employeeKey).update({ accountStatus: 'Account Created', lastLogin: Date.now() });
@@ -1723,6 +1750,7 @@ if(!password) return showAlert('Please enter a password', 'error');
 if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
 if(password !== confirm) return showAlert('Passwords do not match', 'error');
 const emp = selectedSignupEmployee;
+if(isEmployeeInactive(emp)) { showAlert('This employee is inactive and cannot create an account. Please contact HR.', 'error'); return; }
 db.ref('loyalty/employees/' + emp.id).update({
 password: btoa(password),
 accountStatus: 'Account Created',
@@ -2726,10 +2754,19 @@ showAlert(`${count} services uploaded!`, 'success'); input.value = '';
 reader.readAsArrayBuffer(file);
 }
 // ============ ADMIN: EMPLOYEES ============
+let employeeStatusView = 'active';
+let pendingStatusEmployeeId = null;
+function isEmployeeInactive(emp) { return (emp.employmentStatus || 'active') === 'inactive'; }
+function setEmployeeStatusView(view) { employeeStatusView = view; renderEmployees(); }
 function renderEmployees() {
 const sortValue = document.getElementById('employee-sort').value;
 const searchTerm = document.getElementById('employee-search').value.toLowerCase();
-let filtered = employees.filter(e => e.name.toLowerCase().includes(searchTerm) || e.employeeId.toLowerCase().includes(searchTerm) || (e.department || '').toLowerCase().includes(searchTerm));
+document.getElementById('emp-count-active').innerText = employees.filter(e => !isEmployeeInactive(e)).length;
+document.getElementById('emp-count-inactive').innerText = employees.filter(e => isEmployeeInactive(e)).length;
+document.getElementById('emp-status-tab-active').classList.toggle('active', employeeStatusView === 'active');
+document.getElementById('emp-status-tab-inactive').classList.toggle('active', employeeStatusView === 'inactive');
+const showInactive = employeeStatusView === 'inactive';
+let filtered = employees.filter(e => isEmployeeInactive(e) === showInactive).filter(e => e.name.toLowerCase().includes(searchTerm) || e.employeeId.toLowerCase().includes(searchTerm) || (e.department || '').toLowerCase().includes(searchTerm));
 switch(sortValue) {
 case 'name-asc': filtered.sort((a,b) => a.name.localeCompare(b.name)); break;
 case 'name-desc': filtered.sort((a,b) => b.name.localeCompare(a.name)); break;
@@ -2738,12 +2775,42 @@ case 'points-desc': filtered.sort((a,b) => (b.points || 0) - (a.points || 0)); b
 case 'points-asc': filtered.sort((a,b) => (a.points || 0) - (b.points || 0)); break;
 case 'empid-asc': filtered.sort((a,b) => a.employeeId.localeCompare(b.employeeId)); break;
 }
-document.getElementById('employees-list').innerHTML = filtered.length === 0 ? '<p style="color:var(--text-muted);text-align:center;padding:20px;">No employees found</p>' : filtered.map(e => {
+document.getElementById('employees-list').innerHTML = filtered.length === 0 ? `<p style="color:var(--text-muted);text-align:center;padding:20px;">${showInactive ? 'No inactive employees' : 'No employees found'}</p>` : filtered.map(e => {
 const status = e.accountStatus === 'Account Created' ? 'Account Created' : 'Pending';
 const badgeClass = status === 'Account Created' ? 'status-account-created' : 'status-pending-account';
 const icon = status === 'Account Created' ? '✅' : '⏳';
-return `<div class="item-row"><div class="item-info"><strong>${e.name}</strong><small>${e.employeeId} • ${e.department || 'N/A'}</small><div style="margin-top: 8px;"><span class="${badgeClass}">${icon} ${status}</span>${e.lastLogin ? `<small style="margin-left:10px; color:var(--text-muted);">Last Login: ${new Date(e.lastLogin).toLocaleDateString()}</small>` : ''}</div></div><div class="item-points">${e.points || 0} pts</div><div class="item-actions"><button class="btn btn-info btn-sm" onclick="viewEmployeeProfile('${e.id}')">👁️ View Profile</button><button class="btn btn-outline btn-sm" onclick="editEmployee('${e.id}')">✏️ Edit</button><button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️ Delete</button></div></div>`;
+const inactive = isEmployeeInactive(e);
+const statusBadge = `<span class="${badgeClass}">${icon} ${status}</span>`;
+const inactiveChip = inactive ? '<span class="status-inactive" style="margin-right:8px;">🚪 Inactive</span>' : '';
+const inactiveSince = inactive && e.statusChangedAt ? `<small style="margin-left:10px; color:var(--text-muted);">Inactive since ${new Date(e.statusChangedAt).toLocaleDateString()}</small>` : '';
+const statusBtn = inactive ? `<button class="btn btn-success btn-sm" onclick="openEmployeeStatusModal('${e.id}')">♻️ Mark Active</button>` : `<button class="btn btn-warning btn-sm" onclick="openEmployeeStatusModal('${e.id}')">🚪 Mark Inactive</button>`;
+return `<div class="item-row${inactive ? ' is-inactive' : ''}"><div class="item-info"><strong>${e.name}</strong><small>${e.employeeId} • ${e.department || 'N/A'}</small><div style="margin-top: 8px;">${inactiveChip}${statusBadge}${e.lastLogin ? `<small style="margin-left:10px; color:var(--text-muted);">Last Login: ${new Date(e.lastLogin).toLocaleDateString()}</small>` : ''}${inactiveSince}</div></div><div class="item-points">${e.points || 0} pts</div><div class="item-actions"><button class="btn btn-info btn-sm" onclick="viewEmployeeProfile('${e.id}')">👁️ View Profile</button><button class="btn btn-outline btn-sm" onclick="editEmployee('${e.id}')">✏️ Edit</button>${statusBtn}<button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️ Delete</button></div></div>`;
 }).join('');
+}
+function openEmployeeStatusModal(employeeId) {
+const emp = employees.find(e => e.id === employeeId);
+if(!emp) return showAlert('Employee not found', 'error');
+pendingStatusEmployeeId = employeeId;
+const inactive = isEmployeeInactive(emp);
+document.getElementById('employee-status-title').innerText = inactive ? 'Mark Employee Active' : 'Mark Employee Inactive';
+document.getElementById('employee-status-text').innerHTML = inactive ? `<strong>${emp.name}</strong> (${emp.employeeId} \u2022 ${emp.department || 'N/A'}) will move back to the Active tab and can earn and redeem points again.` : `<strong>${emp.name}</strong> (${emp.employeeId} \u2022 ${emp.department || 'N/A'}) will move to the Inactive tab.`;
+document.getElementById('employee-status-note').innerText = inactive ? 'Their profile, points and full history stay exactly as they are.' : 'Their profile, points and full history stay on record. Nothing is deleted.';
+const statusBtn = document.getElementById('employee-status-confirm');
+statusBtn.innerText = inactive ? '♻️ Mark Active' : '🚪 Mark Inactive';
+statusBtn.className = 'btn btn-full ' + (inactive ? 'btn-success' : 'btn-warning');
+document.getElementById('employee-status-modal').classList.add('active');
+}
+function confirmEmployeeStatusChange() {
+const emp = employees.find(e => e.id === pendingStatusEmployeeId);
+if(!emp) return closeModal('employee-status-modal');
+const newStatus = isEmployeeInactive(emp) ? 'active' : 'inactive';
+db.ref('loyalty/employees/' + emp.id).update({employmentStatus: newStatus, statusChangedAt: Date.now()}).then(() => {
+closeModal('employee-status-modal');
+employeeStatusView = newStatus === 'inactive' ? 'inactive' : 'active';
+renderEmployees();
+showAlert(newStatus === 'inactive' ? `${emp.name} marked inactive - moved to the Inactive tab` : `${emp.name} marked active - moved to the Active tab`, 'success');
+});
+pendingStatusEmployeeId = null;
 }
 function showAddEmployeeModal() { document.getElementById('employee-modal-title').innerText = 'Add Employee Manually'; document.getElementById('employee-edit-id').value = ''; document.getElementById('employee-empid').value = ''; document.getElementById('employee-name').value = ''; document.getElementById('employee-dept').value = ''; document.getElementById('employee-points').value = '0'; document.getElementById('employee-modal').classList.add('active'); }
 function editEmployee(employeeId) { const employee = employees.find(e => e.id === employeeId); if(!employee) return showAlert('Employee not found', 'error'); document.getElementById('employee-modal-title').innerText = 'Edit Employee'; document.getElementById('employee-edit-id').value = employeeId; document.getElementById('employee-empid').value = employee.employeeId || ''; document.getElementById('employee-name').value = employee.name || ''; document.getElementById('employee-dept').value = employee.department || ''; document.getElementById('employee-points').value = employee.points || 0; document.getElementById('employee-modal').classList.add('active'); }
@@ -2760,7 +2827,7 @@ const employee = {employeeId: empId, name: name, department: dept, points: point
 if(editId) { db.ref('loyalty/employees/' + editId).update(employee).then(() => { showAlert('Employee updated!', 'success'); closeModal('employee-modal'); }); }
 else {
 employee.points = points; employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now(); employee.password = btoa(empId);
-employee.accountStatus = 'Pending';
+employee.accountStatus = 'Pending'; employee.employmentStatus = 'active';
 db.ref('loyalty/employees').push(employee).then(() => { showAlert('Employee added! Default password is Employee ID.', 'success'); closeModal('employee-modal'); });
 }
 }
@@ -2777,7 +2844,7 @@ if(row[0] && row[1] && row[2]) {
 db.ref('loyalty/employees').push({
 employeeId: row[0], name: row[1], department: row[2], points: parseInt(row[3]) || 0, password: btoa(row[4] || row[0]),
 totalEarned: 0, totalSpent: 0, createdAt: Date.now(),
-accountStatus: 'Pending'
+accountStatus: 'Pending', employmentStatus: 'active'
 });
 count++;
 }
