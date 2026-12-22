@@ -6,6 +6,7 @@
 <title>Employee Rewards Platform</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1272,6 +1273,7 @@ th,td{padding:10px 12px;}
 <div id="apply-behalf-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Apply on Behalf of Employee</h2><div class="form-group"><label>Select Employee *</label><select id="behalf-employee-select"></select></div><div class="form-group"><label>Select Service *</label><select id="behalf-service-select"></select></div><div id="behalf-service-details" style="background:#f8fafc;padding:15px;border-radius:8px;margin-bottom:15px;display:none;"></div><button class="btn btn-warning btn-full" onclick="confirmApplyBehalf()">🎟️ Generate Voucher</button><button class="btn btn-outline btn-full" onclick="closeModal('apply-behalf-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="edit-activity-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">✏️ Edit Activity Record</h2><input type="hidden" id="edit-activity-record-id"><div class="form-group"><label>Activity Date *</label><input type="date" id="edit-activity-date"></div><div class="form-group"><label>Employee Name *</label><input type="text" id="edit-employee-name"></div><div class="form-group"><label>Employee ID *</label><input type="text" id="edit-employee-id"></div><div class="form-group"><label>Activity Name *</label><input type="text" id="edit-activity-name"></div><div class="form-group"><label>Points *</label><input type="number" id="edit-activity-points" min="0"></div><div class="form-group"><label>Remarks</label><textarea id="edit-activity-remarks"></textarea></div><button class="btn btn-success btn-full" onclick="saveEditedActivityRecord()">💾 Save Changes</button><button class="btn btn-outline btn-full" onclick="closeModal('edit-activity-modal')" style="margin-top:10px;">Cancel</button></div></div>
 
+<div id="admin-login-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">⚙️ Admin Login</h2><div class="form-group"><label>Password</label><input type="password" id="admin-login-password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter') adminLoginSubmit()"></div><div id="admin-login-error" style="display:none;background:var(--danger-light);border:1px solid #fca5a5;color:#991b1b;border-radius:var(--radius);padding:12px 14px;font-size:0.88rem;margin-bottom:14px;line-height:1.45;"></div><button class="btn btn-primary btn-full" id="admin-login-btn" onclick="adminLoginSubmit()">Login</button><button class="btn btn-outline btn-full" onclick="closeModal('admin-login-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <!-- EMPLOYEE PROFILE MODAL -->
 <div id="employee-profile-modal" class="modal">
 <div class="modal-content modal-lg">
@@ -1373,6 +1375,8 @@ measurementId: "G-PXEGXGEM5C"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+const auth = firebase.auth();
+const ADMIN_EMAIL = 'ravindra00737@gmail.com';
 // ============ GLOBAL STATE ============
 let currentUser = null;
 let isAdmin = false;
@@ -1786,8 +1790,44 @@ showLogin();
 }
 function onLoginSuccess() { updateNavVisibility(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
 function logout() { currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
-function logoutAdmin() { isAdmin = false; updateNavVisibility(); }
-function showAdminLogin() { const password = prompt('Enter admin password:'); if(password === '872171') { isAdmin = true; currentUser = null; updateNavVisibility(); switchTab('dashboard', document.getElementById('nav-dashboard')); } else if(password) { showAlert('Invalid password!', 'error'); } }
+function logoutAdmin() { isAdmin = false; if(auth.currentUser) auth.signOut(); updateNavVisibility(); }
+function showAdminLogin() {
+const modal = document.getElementById('admin-login-modal');
+if(!modal) return;
+document.getElementById('admin-login-password').value = '';
+document.getElementById('admin-login-error').style.display = 'none';
+modal.classList.add('active');
+setTimeout(() => { const el = document.getElementById('admin-login-password'); if(el) el.focus(); }, 120);
+}
+function adminLoginSubmit() {
+const passwordEl = document.getElementById('admin-login-password');
+const errorEl = document.getElementById('admin-login-error');
+const buttonEl = document.getElementById('admin-login-btn');
+const password = passwordEl.value;
+if(!password) { errorEl.innerText = 'Please enter the admin password.'; errorEl.style.display = 'block'; return; }
+errorEl.style.display = 'none';
+buttonEl.disabled = true; buttonEl.innerText = 'Checking...';
+auth.signInWithEmailAndPassword(ADMIN_EMAIL, password).then(() => {
+isAdmin = true; currentUser = null;
+passwordEl.value = '';
+buttonEl.disabled = false; buttonEl.innerText = 'Login';
+closeModal('admin-login-modal');
+updateNavVisibility();
+switchTab('dashboard', document.getElementById('nav-dashboard'));
+}).catch(err => {
+buttonEl.disabled = false; buttonEl.innerText = 'Login';
+passwordEl.value = '';
+const code = (err && err.code) || '';
+let msg = 'Invalid password!';
+if(code === 'auth/too-many-requests') msg = 'Too many attempts. Please wait a few minutes and try again.';
+else if(code === 'auth/user-not-found') msg = 'The admin account does not exist in Firebase yet. Create it in the Firebase console first.';
+else if(code === 'auth/operation-not-allowed') msg = 'Email/password sign-in is not switched on in Firebase Authentication.';
+else if(code === 'auth/network-request-failed') msg = 'Network problem. Please check your internet and try again.';
+else if(code === 'auth/invalid-email') msg = 'The admin account email is not valid.';
+errorEl.innerText = msg;
+errorEl.style.display = 'block';
+});
+}
 function closeModal(id) { document.getElementById(id).classList.remove('active'); if(id === 'employee-profile-modal') currentProfileEmployee = null; }
 // ============ BRANDING ============
 function saveBranding() {
