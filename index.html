@@ -732,6 +732,20 @@ th,td{padding:10px 12px;}
 </div>
 </div>
 </div>
+<!-- FIRST SIGN-IN TAB -->
+<div id="tab-first-login" class="tab-content">
+<div class="login-box">
+<div class="card">
+<h2>👋 First Sign-In</h2>
+<p style="color:var(--text-muted);margin-bottom:20px;line-height:1.55;">This account still has its temporary password. Confirm your name and choose a password of your own.</p>
+<div class="form-group"><label>Your Full Name *</label><input type="text" id="first-name" placeholder="Type your full name"></div>
+<div class="form-group"><label>New Password *</label><input type="password" id="first-password" placeholder="Min 6 characters"></div>
+<div class="form-group"><label>Confirm New Password *</label><input type="password" id="first-confirm" placeholder="Re-enter password"></div>
+<button class="btn btn-primary btn-full" id="first-btn" onclick="submitFirstLogin()">Save and Continue</button>
+<div id="first-error" style="display:none;margin-top:16px;background:var(--danger-light);border:1px solid #fca5a5;color:#991b1b;border-radius:var(--radius);padding:12px 14px;font-size:0.9rem;line-height:1.5;"></div>
+</div>
+</div>
+</div>
 <!-- EMPLOYEE: POINTS TAB -->
 <div id="tab-points" class="tab-content">
 <div class="expiry-notice" id="expiry-notice-box">
@@ -1231,9 +1245,12 @@ th,td{padding:10px 12px;}
 </div>
 </div>
 <div class="backup-section">
-<h3>🔐 Convert Saved Passwords</h3>
-<p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">One-time step after this update. Converts every employee's saved password to the new secure format. Nobody's password changes - everyone logs in with the same password as before. Run it once; running it again is safe and will simply report 0 converted.</p>
+<h3>👥 Employee Sign-In Accounts</h3>
+<p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">Two one-time steps after this update. <strong>1. Prepare</strong> gives every employee record its sign-in address and rebuilds the Employee ID lookup with normalised IDs. <strong>2. Create accounts</strong> makes the sign-in accounts, up to 100 per run (Firebase allows 100 new accounts per hour), so nobody has to sign up themselves. Each one starts with their Employee ID as the password and chooses a new one at first login. Both are safe to run again.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;">
 <button class="btn btn-primary" onclick="prepareEmployeeSignIn(this)">🔐 Prepare Employee Sign-In</button>
+<button class="btn btn-success" onclick="createMissingAccounts(this)">👥 Create Accounts</button>
+</div>
 <div id="password-convert-result" style="display:none;margin-top:16px;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;line-height:1.6;"></div>
 </div>
 </div>
@@ -1547,8 +1564,23 @@ return activityName.toLowerCase().includes('star of the day');
 // Every employee has a real Firebase Auth account. Its address is built from the
 // Employee ID, so the login screen still asks only for Employee ID + password.
 const EMPLOYEE_EMAIL_DOMAIN = 'employees.myrewards.app';
+function normId(v) {
+const raw = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+const stripped = raw.replace(/^0+/, '');
+return stripped || raw;
+}
+const NAME_PREFIXES = ['md', 'mohd', 'mohammed', 'muhammad', 'mohammad'];
+function normName(v) {
+return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
+.filter(w => w && NAME_PREFIXES.indexOf(w) === -1).join('');
+}
+function namesMatch(typed, stored) {
+const a = normName(typed), b = normName(stored);
+if(!a || !b) return false;
+return b.indexOf(a) !== -1 || a.indexOf(b) !== -1;
+}
 function employeeAuthEmail(employeeId) {
-const clean = String(employeeId || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+const clean = normId(employeeId);
 return clean ? ('e' + clean + '@' + EMPLOYEE_EMAIL_DOMAIN) : '';
 }
 function isAdminEmail(email) { return String(email || '').toLowerCase() === String(ADMIN_EMAIL).toLowerCase(); }
@@ -1570,6 +1602,42 @@ let signupInProgress = false;
 function track(ref, event, cb) { ref.on(event, cb); activeListeners.push([ref, event, cb]); }
 function detachListeners() { activeListeners.forEach(l => l[0].off(l[1], l[2])); activeListeners = []; }
 function resetCollections() { employees = []; activities = []; services = []; vouchers = []; transactions = []; rewardRequests = []; employeeActivities = []; }
+let firstLoginPending = null;
+function showFirstLogin(key, rec) {
+firstLoginPending = {key: key, rec: rec};
+document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+document.getElementById('tab-first-login').classList.add('active');
+['first-name','first-password','first-confirm'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+const err = document.getElementById('first-error'); if(err) err.style.display = 'none';
+updateNavVisibility();
+}
+async function submitFirstLogin() {
+if(!firstLoginPending) return;
+const typed = document.getElementById('first-name').value.trim();
+const pw = document.getElementById('first-password').value;
+const cf = document.getElementById('first-confirm').value;
+const err = document.getElementById('first-error');
+const fail = m => { if(err) { err.innerText = m; err.style.display = 'block'; } };
+if(!typed) return fail('Please type your full name.');
+if(!namesMatch(typed, firstLoginPending.rec.name)) return fail('That name does not match the name on this employee record. Type your full name as HR has it.');
+if(!pw || pw.length < 6) return fail('Password must be at least 6 characters.');
+if(pw !== cf) return fail('Passwords do not match.');
+const btn = document.getElementById('first-btn');
+if(btn) { btn.disabled = true; btn.innerText = 'Saving...'; }
+try {
+await auth.currentUser.updatePassword(pw);
+await db.ref('loyalty/employees/' + firstLoginPending.key).update({mustChangePassword: false, passwordChangedAt: Date.now()});
+firstLoginPending = null;
+showAlert('Password saved. Welcome!', 'success');
+await handleAuthState(auth.currentUser);
+} catch(e) {
+const code = (e && e.code) || '';
+if(code === 'auth/requires-recent-login') fail('For security, log out and log in again with the temporary password, then set your new password.');
+else fail('Could not save the password: ' + ((e && (e.message || e.code)) || 'unknown error'));
+} finally {
+if(btn) { btn.disabled = false; btn.innerText = 'Save and Continue'; }
+}
+}
 async function handleAuthState(user) {
 if(signupInProgress) return;
 detachListeners();
@@ -1589,6 +1657,7 @@ const snap = await db.ref('loyalty/employees/' + key).once('value');
 const rec = snap.val();
 if(!rec) { await auth.signOut(); showAlert('Your employee profile could not be found. Please contact the admin.', 'error'); return; }
 if(isEmployeeInactive(rec)) { await auth.signOut(); showInactiveMessage(); return; }
+if(rec.mustChangePassword) { currentUser = {id: key, ...rec}; isAdmin = false; showFirstLogin(key, rec); return; }
 currentUser = {id: key, ...rec};
 isAdmin = false;
 loadEmployeeData(key, rec.employeeId);
@@ -1749,6 +1818,7 @@ function updateNavVisibility() {
 const isLoggedIn = currentUser !== null;
 const isAdminMode = isAdmin;
 ['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
+if(firstLoginPending) return;
 if(isAdminMode) {
 ['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
 document.getElementById('nav-login').classList.remove('hidden');
@@ -1842,7 +1912,7 @@ catch(e2) { throw new Error('An account already exists for this Employee ID. Log
 else throw new Error(err.message);
 }
 const uid = user.uid;
-const existingKey = (await db.ref('loyalty/employeeIdIndex/' + empId).once('value')).val();
+const existingKey = (await db.ref('loyalty/employeeIdIndex/' + normId(empId)).once('value')).val();
 if(existingKey) {
 const claimed = (await db.ref('loyalty/employees/' + existingKey + '/authUid').once('value')).val();
 const recName = (await db.ref('loyalty/employees/' + existingKey + '/name').once('value')).val() || '';
@@ -1853,7 +1923,7 @@ await db.ref('loyalty/employeeAuthIndex/' + uid).set(existingKey);
 } else {
 const ref = db.ref('loyalty/employees').push();
 await ref.set({employeeId: empId, name: name, department: dept, points: 0, totalEarned: 0, totalSpent: 0, createdAt: Date.now(), accountStatus: 'Account Created', employmentStatus: 'active', selfRegistered: true, authUid: uid, authEmail: email, lastLogin: Date.now()});
-await db.ref('loyalty/employeeIdIndex/' + empId).set(ref.key);
+await db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key);
 await db.ref('loyalty/employeeAuthIndex/' + uid).set(ref.key);
 }
 signupInProgress = false;
@@ -2972,7 +3042,7 @@ const employee = {employeeId: empId, name: name, department: dept, points: point
 if(editId) {
 const old = employees.find(e => e.id === editId);
 db.ref('loyalty/employees/' + editId).update(employee).then(() => {
-if(old && old.employeeId !== empId) { db.ref('loyalty/employeeIdIndex/' + empId).set(editId).catch(() => {}); db.ref('loyalty/employeeIdIndex/' + old.employeeId).remove().catch(() => {}); db.ref('loyalty/employees/' + editId + '/authEmail').set(employeeAuthEmail(empId)).catch(() => {}); }
+if(old && old.employeeId !== empId) { db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(editId).catch(() => {}); db.ref('loyalty/employeeIdIndex/' + normId(old.employeeId)).remove().catch(() => {}); db.ref('loyalty/employees/' + editId + '/authEmail').set(employeeAuthEmail(empId)).catch(() => {}); }
 showAlert('Employee updated!', 'success'); closeModal('employee-modal');
 });
 } else {
@@ -2980,7 +3050,7 @@ employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now
 employee.accountStatus = 'Pending'; employee.employmentStatus = 'active';
 employee.authEmail = employeeAuthEmail(empId); employee.authUid = '';
 db.ref('loyalty/employees').push(employee).then(ref => {
-db.ref('loyalty/employeeIdIndex/' + empId).set(ref.key).catch(() => {});
+db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key).catch(() => {});
 showAlert('Employee added. They create their own sign-in from the Login page with Employee ID + password.', 'success');
 closeModal('employee-modal');
 }).catch(err => showAlert('Could not add the employee: ' + err.message, 'error'));
@@ -3008,7 +3078,7 @@ uploads.push(ref.set({
 employeeId: empId, name: String(row[1]).trim(), department: String(row[2]).trim(), points: parseInt(row[3]) || 0,
 totalEarned: 0, totalSpent: 0, createdAt: Date.now(),
 accountStatus: 'Pending', employmentStatus: 'active', authUid: '', authEmail: employeeAuthEmail(empId)
-}).then(() => db.ref('loyalty/employeeIdIndex/' + empId).set(ref.key)));
+}).then(() => db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key)));
 }
 });
 Promise.all(uploads).then(() => { showAlert(`${count} employees uploaded${dupes ? ', ' + dupes + ' skipped as duplicates' : ''}. Each one creates their own sign-in with Employee ID + password.`, 'success'); input.value = ''; })
@@ -3472,7 +3542,7 @@ showAlert('Excel report downloaded successfully!', 'success');
 // One-time conversion: legacy btoa(password) records -> salted SHA-256. Passwords themselves do not change.
 async function prepareEmployeeSignIn(btn) {
 if(!isAdmin) return showAlert('Please log in as admin first.', 'error');
-if(!confirm('Prepare sign-in for every employee?\n\nThis adds a sign-in address to each record, builds the lookup the login page uses, and removes the old saved passwords. Points, history and everything else stay exactly as they are.')) return;
+if(!confirm('Prepare sign-in for every employee?\n\nThis adds a sign-in address to each record, rebuilds the Employee ID lookup with normalised IDs (spaces removed, leading zeros dropped), and removes the old saved passwords. Points, history and everything else stay exactly as they are.')) return;
 const resultBox = document.getElementById('password-convert-result');
 if(btn) { btn.disabled = true; btn.innerText = 'Preparing...'; }
 try {
@@ -3480,22 +3550,64 @@ const snap = await db.ref('loyalty/employees').once('value');
 const updates = {}; let done = 0; const seen = {}; const problems = [];
 snap.forEach(child => {
 const rec = child.val() || {};
-const empId = String(rec.employeeId || '').trim();
-const email = employeeAuthEmail(empId);
-if(!empId || !email) { problems.push((rec.name || child.key) + ': no Employee ID'); return; }
-if(seen[email]) { problems.push((rec.name || child.key) + ': same sign-in address as ' + seen[email]); return; }
-seen[email] = rec.name || empId;
+const raw = String(rec.employeeId == null ? '' : rec.employeeId).trim();
+const id = normId(raw);
+const email = employeeAuthEmail(raw);
+if(!raw || !id || !email) { problems.push((rec.name || child.key) + ': no Employee ID'); return; }
+if(seen[id]) { problems.push((rec.name || child.key) + ': same Employee ID as ' + seen[id]); return; }
+seen[id] = rec.name || raw;
 updates['loyalty/employees/' + child.key + '/authEmail'] = email;
 updates['loyalty/employees/' + child.key + '/password'] = null;
 if(!rec.authUid) updates['loyalty/employees/' + child.key + '/authUid'] = '';
-updates['loyalty/employeeIdIndex/' + empId] = child.key;
+updates['loyalty/employeeIdIndex/' + id] = child.key;
+if(raw !== id) updates['loyalty/employeeIdIndex/' + raw] = null;
 done++;
 });
 await db.ref().update(updates);
-resultBox.innerHTML = `<strong>Sign-in prepared for ${done} employee(s).</strong><br>Each one can now open Sign Up on the login page and set a password with their Employee ID.<br>${problems.length ? 'Needs your attention:<br>' + problems.join('<br>') : 'No duplicate or missing Employee IDs found.'}`;
+resultBox.innerHTML = `<strong>Sign-in prepared for ${done} employee(s).</strong><br>The Employee ID lookup now uses normalised IDs: spaces removed and leading zeros dropped, so 01001 and 1001 both sign in as e1001@${EMPLOYEE_EMAIL_DOMAIN}.<br>${problems.length ? 'Needs your attention:<br>' + problems.join('<br>') : 'No duplicate or missing Employee IDs found.'}`;
 resultBox.style.display = 'block';
 } catch(err) { showAlert('Could not prepare sign-in: ' + err.message, 'error'); }
 finally { if(btn) { btn.disabled = false; btn.innerText = '🔐 Prepare Employee Sign-In'; } }
+}
+async function createMissingAccounts(btn) {
+if(!isAdmin) return showAlert('Please log in as admin first.', 'error');
+const pending = employees.filter(e => String(e.employeeId == null ? '' : e.employeeId).trim() && !e.authUid);
+if(!pending.length) return showAlert('Every employee already has an account.', 'info');
+if(!confirm(`Create sign-in accounts for ${pending.length} employee(s) who have none?\n\nUp to 100 are created in one run. Each one gets the password equal to their Employee ID and must choose a new password at first login.`)) return;
+const resultBox = document.getElementById('password-convert-result');
+const API_KEY = firebaseConfig.apiKey;
+let created = 0, skipped = 0; const errors = [];
+if(btn) { btn.disabled = true; btn.innerText = 'Creating accounts...'; }
+const batch = pending.slice(0, 100);
+for(const emp of batch) {
+const id = normId(emp.employeeId);
+const email = employeeAuthEmail(emp.employeeId);
+if(!id) { errors.push((emp.name || emp.employeeId) + ': no usable Employee ID'); skipped++; continue; }
+try {
+const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + encodeURIComponent(API_KEY), {
+method: 'POST', headers: {'Content-Type': 'application/json'},
+body: JSON.stringify({email: email, password: id, returnSecureToken: true})
+});
+const data = await res.json().catch(() => ({}));
+if(!res.ok) {
+const code = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+errors.push((emp.name || emp.employeeId) + ': ' + code);
+skipped++;
+continue;
+}
+const uid = data.localId;
+await db.ref('loyalty/employees/' + emp.id).update({authUid: uid, authEmail: email, mustChangePassword: true, accountStatus: 'Account Created'});
+await db.ref('loyalty/employeeAuthIndex/' + uid).set(emp.id);
+created++;
+} catch(err) {
+errors.push((emp.name || emp.employeeId) + ': ' + err.message);
+skipped++;
+}
+}
+const left = pending.length - created;
+resultBox.innerHTML = `<strong>${created} created, ${left} left, run again in an hour.</strong><br>Each new account signs in with Employee ID + their Employee ID as the first password, then chooses a new one.${skipped ? '<br>' + skipped + ' could not be created:<br>' + errors.slice(0, 15).join('<br>') : ''}`;
+resultBox.style.display = 'block';
+if(btn) { btn.disabled = false; btn.innerText = '👥 Create Accounts'; }
 }
 function downloadBackup() {
 const backupType = document.getElementById('backup-type').value;
