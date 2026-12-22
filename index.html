@@ -731,12 +731,10 @@ th,td{padding:10px 12px;}
 <div id="tab-forgot" class="tab-content">
 <div class="login-box">
 <div class="card">
-<h2>🔑 Reset Password</h2>
-<div class="form-group"><label>Employee ID</label><input type="text" id="forgot-empid"></div>
-<div class="form-group"><label>New Password</label><input type="password" id="forgot-password"></div>
-<div class="form-group"><label>Confirm New Password</label><input type="password" id="forgot-confirm"></div>
-<button class="btn btn-primary btn-full" onclick="resetPassword()">Reset Password</button>
-<button class="btn btn-outline btn-full" onclick="showLogin()" style="margin-top:10px;">← Back to Login</button>
+<h2>🔑 Forgot Password?</h2>
+<p style="color:var(--text-muted);margin-bottom:16px;line-height:1.55;">Passwords can only be reset by the admin. Please contact the admin and ask for a temporary password, then log in with it.</p>
+<div style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;line-height:1.5;margin-bottom:20px;">Give the admin your Employee ID and name. They will set the temporary password from Manage Employees and share it with you.</div>
+<button class="btn btn-outline btn-full" onclick="showLogin()">← Back to Login</button>
 </div>
 </div>
 </div>
@@ -1238,6 +1236,12 @@ th,td{padding:10px 12px;}
 <button class="btn btn-outline" onclick="document.getElementById('restore-file').value=''">Clear Selection</button>
 </div>
 </div>
+<div class="backup-section">
+<h3>🔐 Convert Saved Passwords</h3>
+<p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">One-time step after this update. Converts every employee's saved password to the new secure format. Nobody's password changes - everyone logs in with the same password as before. Run it once; running it again is safe and will simply report 0 converted.</p>
+<button class="btn btn-primary" onclick="convertStoredPasswords(this)">🔐 Convert Stored Passwords</button>
+<div id="password-convert-result" style="display:none;margin-top:16px;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;line-height:1.6;"></div>
+</div>
 </div>
 </div>
 <!-- Modals -->
@@ -1267,6 +1271,7 @@ th,td{padding:10px 12px;}
 </div>
 <button class="btn btn-success btn-full" onclick="saveService()">💾 Save Service</button><button class="btn btn-outline btn-full" onclick="closeModal('service-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="employee-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;" id="employee-modal-title">Add Employee</h2><input type="hidden" id="employee-edit-id"><div class="form-group"><label>Employee ID *</label><input type="text" id="employee-empid"></div><div class="form-group"><label>Full Name *</label><input type="text" id="employee-name"></div><div class="form-group"><label>Department *</label><input type="text" id="employee-dept"></div><div class="form-group"><label>Available Reward Points *</label><input type="number" id="employee-points" min="0" value="0"></div><button class="btn btn-success btn-full" onclick="saveEmployee()">💾 Save Employee</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-modal')" style="margin-top:10px;">Cancel</button></div></div>
+<div id="employee-password-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;">🔑 Set Temporary Password</h2><p id="employee-password-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div class="form-group"><label>Temporary Password *</label><input type="password" id="employee-password-new" placeholder="Min 6 characters"></div><div class="form-group"><label>Confirm Temporary Password *</label><input type="password" id="employee-password-confirm" placeholder="Re-enter password"></div><div style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;line-height:1.5;">Share this password with the employee yourself. Nothing else on their profile changes - points, history and status stay exactly as they are.</div><button class="btn btn-primary btn-full" onclick="confirmSetEmployeePassword()">💾 Save Password</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-password-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="employee-status-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;" id="employee-status-title">Mark Employee Inactive</h2><p id="employee-status-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div id="employee-status-note" style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;"></div><button class="btn btn-warning btn-full" id="employee-status-confirm" onclick="confirmEmployeeStatusChange()">🚪 Mark Inactive</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-status-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="redeem-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Redeem Service</h2><div id="redeem-details"></div><button class="btn btn-warning btn-full" onclick="confirmRedeem()">🎟️ Request Voucher</button><button class="btn btn-outline btn-full" onclick="closeRedeemModal()" style="margin-top:10px;">Cancel</button></div></div>
 <div id="ticket-modal" class="modal"><div class="modal-content" style="max-width:720px;"><h2 style="color:var(--brand);margin-bottom:15px;">🎟️ Service Voucher</h2><div id="voucher-content"></div><button class="btn btn-primary btn-full" onclick="downloadVoucherPDF()">📥 Download PDF</button><button class="btn btn-outline btn-full" onclick="closeModal('ticket-modal')" style="margin-top:10px;">Close</button></div></div>
@@ -1683,6 +1688,34 @@ document.getElementById('nav-login').classList.remove('hidden');
 document.getElementById('nav-login').innerText = '🔐 Login';
 }
 }
+// ============ PASSWORD SECURITY ============
+// Passwords are stored as: sha256$<salt>$<hash>
+// salt = 16 random bytes as hex; hash = SHA-256(salt + ":" + password) as hex.
+// The browser's built-in Web Crypto does the hashing, so there is nothing extra to load.
+const PASSWORD_HASH_PREFIX = 'sha256$';
+function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function randomSaltHex() { const b = new Uint8Array(16); window.crypto.getRandomValues(b); return bytesToHex(b); }
+async function sha256Hex(text) {
+if(!window.crypto || !window.crypto.subtle) throw new Error('Secure password hashing needs the page opened over https (or localhost).');
+const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+return bytesToHex(new Uint8Array(digest));
+}
+async function hashPassword(password, saltHex) {
+const salt = saltHex || randomSaltHex();
+return PASSWORD_HASH_PREFIX + salt + '$' + await sha256Hex(salt + ':' + password);
+}
+function isHashedPassword(stored) { return typeof stored === 'string' && stored.indexOf(PASSWORD_HASH_PREFIX) === 0; }
+async function verifyPassword(stored, password) {
+if(!stored) return false;
+if(isHashedPassword(stored)) {
+const parts = stored.split('$');
+if(parts.length !== 3) return false;
+return (await hashPassword(password, parts[1])) === stored;
+}
+// Old records kept btoa(password). Still accepted so nobody is locked out before the
+// one-time admin conversion runs. New and changed passwords are always hashed.
+try { return stored === btoa(password); } catch(e) { return false; }
+}
 // ============ AUTH ============
 function employeeLogin() {
 const empId = document.getElementById('login-empid').value.trim();
@@ -1690,13 +1723,18 @@ const password = document.getElementById('login-password').value;
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
 const inactiveMsg = document.getElementById('login-inactive-msg');
 inactiveMsg.style.display = 'none';
-db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', snap => {
+db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', async snap => {
 let found = null;
 let employeeKey = null;
-snap.forEach(child => {
-const data = child.val();
-if(data.password === btoa(password)) { found = {id: child.key, ...data}; employeeKey = child.key; }
-});
+const matches = [];
+snap.forEach(child => { matches.push({id: child.key, data: child.val()}); });
+try {
+for(const m of matches) {
+if(await verifyPassword(m.data.password, password)) { found = {id: m.id, ...m.data}; employeeKey = m.id; break; }
+}
+} catch(err) {
+return showAlert('Could not check the password: ' + err.message, 'error');
+}
 if(found) {
 if(isEmployeeInactive(found)) {
 inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
@@ -1735,7 +1773,7 @@ function selectSignupEmployee(empId) {
 const emp = employees.find(e => e.id === empId);
 if(!emp) return;
 if(emp.accountStatus === 'Account Created') {
-showAlert('This employee profile already has an account. Please login or use Forgot Password.', 'warning');
+showAlert('This employee profile already has an account. Please login, or ask the admin for a temporary password if you forgot it.', 'warning');
 return;
 }
 selectedSignupEmployee = emp;
@@ -1746,7 +1784,7 @@ document.getElementById('signup-search').value = emp.name + ' (' + emp.employeeI
 document.getElementById('signup-suggestions').classList.remove('active');
 document.getElementById('signup-password-section').style.display = 'block';
 }
-function employeeSignup() {
+async function employeeSignup() {
 if(!selectedSignupEmployee) return showAlert('Please select an employee profile first.', 'error');
 const password = document.getElementById('signup-password').value;
 const confirm = document.getElementById('signup-confirm').value;
@@ -1755,12 +1793,14 @@ if(password.length < 6) return showAlert('Password must be at least 6 characters
 if(password !== confirm) return showAlert('Passwords do not match', 'error');
 const emp = selectedSignupEmployee;
 if(isEmployeeInactive(emp)) { showAlert('This employee is inactive and cannot create an account. Please contact HR.', 'error'); return; }
+let hashedPassword = '';
+try { hashedPassword = await hashPassword(password); } catch(err) { return showAlert('Could not save the password: ' + err.message, 'error'); }
 db.ref('loyalty/employees/' + emp.id).update({
-password: btoa(password),
+password: hashedPassword,
 accountStatus: 'Account Created',
 lastLogin: Date.now()
 }).then(() => {
-currentUser = {id: emp.id, ...emp, password: btoa(password), accountStatus: 'Account Created'};
+currentUser = {id: emp.id, ...emp, password: hashedPassword, accountStatus: 'Account Created'};
 isAdmin = false;
 showAlert('Account created successfully!', 'success');
 onLoginSuccess();
@@ -1774,20 +1814,7 @@ document.getElementById('signup-password-section').style.display = 'none';
 selectedSignupEmployee = null;
 }).catch(err => showAlert('Error creating account: ' + err.message, 'error'));
 }
-function resetPassword() {
-const empId = document.getElementById('forgot-empid').value.trim();
-const password = document.getElementById('forgot-password').value;
-const confirm = document.getElementById('forgot-confirm').value;
-if(!empId || !password) return showAlert('Please fill all fields', 'error');
-if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
-if(password !== confirm) return showAlert('Passwords do not match', 'error');
-db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', snap => {
-if(!snap.exists()){showAlert('Employee ID not found', 'error'); return;}
-snap.forEach(child => { db.ref('loyalty/employees/' + child.key).update({password: btoa(password)}); });
-showAlert('Password reset successfully! Please login.', 'success');
-showLogin();
-});
-}
+// Password resets are admin-only now: see openSetPasswordModal() in the Manage Employees section.
 function onLoginSuccess() { updateNavVisibility(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
 function logout() { currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
 function logoutAdmin() { isAdmin = false; if(auth.currentUser) auth.signOut(); updateNavVisibility(); }
@@ -2824,7 +2851,7 @@ const statusBadge = `<span class="${badgeClass}">${icon} ${status}</span>`;
 const inactiveChip = inactive ? '<span class="status-inactive" style="margin-right:8px;">🚪 Inactive</span>' : '';
 const inactiveSince = inactive && e.statusChangedAt ? `<small style="margin-left:10px; color:var(--text-muted);">Inactive since ${new Date(e.statusChangedAt).toLocaleDateString()}</small>` : '';
 const statusBtn = inactive ? `<button class="btn btn-success btn-sm" onclick="openEmployeeStatusModal('${e.id}')">♻️ Mark Active</button>` : `<button class="btn btn-warning btn-sm" onclick="openEmployeeStatusModal('${e.id}')">🚪 Mark Inactive</button>`;
-return `<div class="item-row${inactive ? ' is-inactive' : ''}"><div class="item-info"><strong>${e.name}</strong><small>${e.employeeId} • ${e.department || 'N/A'}</small><div style="margin-top: 8px;">${inactiveChip}${statusBadge}${e.lastLogin ? `<small style="margin-left:10px; color:var(--text-muted);">Last Login: ${new Date(e.lastLogin).toLocaleDateString()}</small>` : ''}${inactiveSince}</div></div><div class="item-points">${e.points || 0} pts</div><div class="item-actions"><button class="btn btn-info btn-sm" onclick="viewEmployeeProfile('${e.id}')">👁️ View Profile</button><button class="btn btn-outline btn-sm" onclick="editEmployee('${e.id}')">✏️ Edit</button>${statusBtn}<button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️ Delete</button></div></div>`;
+return `<div class="item-row${inactive ? ' is-inactive' : ''}"><div class="item-info"><strong>${e.name}</strong><small>${e.employeeId} • ${e.department || 'N/A'}</small><div style="margin-top: 8px;">${inactiveChip}${statusBadge}${e.lastLogin ? `<small style="margin-left:10px; color:var(--text-muted);">Last Login: ${new Date(e.lastLogin).toLocaleDateString()}</small>` : ''}${inactiveSince}</div></div><div class="item-points">${e.points || 0} pts</div><div class="item-actions"><button class="btn btn-info btn-sm" onclick="viewEmployeeProfile('${e.id}')">👁️ View Profile</button><button class="btn btn-outline btn-sm" onclick="editEmployee('${e.id}')">✏️ Edit</button><button class="btn btn-outline btn-sm" onclick="openSetPasswordModal('${e.id}')">🔑 Set Password</button>${statusBtn}<button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️ Delete</button></div></div>`;
 }).join('');
 }
 function openEmployeeStatusModal(employeeId) {
@@ -2852,9 +2879,38 @@ showAlert(newStatus === 'inactive' ? `${emp.name} marked inactive - moved to the
 });
 pendingStatusEmployeeId = null;
 }
+// ---- Admin: set a temporary password for one employee ----
+let pendingPasswordEmployeeId = null;
+function openSetPasswordModal(employeeId) {
+const emp = employees.find(e => e.id === employeeId);
+if(!emp) return showAlert('Employee not found', 'error');
+pendingPasswordEmployeeId = employeeId;
+document.getElementById('employee-password-text').innerHTML = `Set a temporary password for <strong>${emp.name}</strong> (${emp.employeeId} \u2022 ${emp.department || 'N/A'}).`;
+document.getElementById('employee-password-new').value = '';
+document.getElementById('employee-password-confirm').value = '';
+document.getElementById('employee-password-modal').classList.add('active');
+}
+async function confirmSetEmployeePassword() {
+const emp = employees.find(e => e.id === pendingPasswordEmployeeId);
+if(!emp) return closeModal('employee-password-modal');
+const password = document.getElementById('employee-password-new').value;
+const confirm = document.getElementById('employee-password-confirm').value;
+if(!password) return showAlert('Please enter a temporary password', 'error');
+if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
+if(password !== confirm) return showAlert('Passwords do not match', 'error');
+try {
+const hashed = await hashPassword(password);
+await db.ref('loyalty/employees/' + emp.id).update({password: hashed});
+closeModal('employee-password-modal');
+showAlert(`Temporary password set for ${emp.name}. Share it with them - they can log in with it now.`, 'success');
+} catch(err) {
+showAlert('Could not save the password: ' + err.message, 'error');
+}
+pendingPasswordEmployeeId = null;
+}
 function showAddEmployeeModal() { document.getElementById('employee-modal-title').innerText = 'Add Employee Manually'; document.getElementById('employee-edit-id').value = ''; document.getElementById('employee-empid').value = ''; document.getElementById('employee-name').value = ''; document.getElementById('employee-dept').value = ''; document.getElementById('employee-points').value = '0'; document.getElementById('employee-modal').classList.add('active'); }
 function editEmployee(employeeId) { const employee = employees.find(e => e.id === employeeId); if(!employee) return showAlert('Employee not found', 'error'); document.getElementById('employee-modal-title').innerText = 'Edit Employee'; document.getElementById('employee-edit-id').value = employeeId; document.getElementById('employee-empid').value = employee.employeeId || ''; document.getElementById('employee-name').value = employee.name || ''; document.getElementById('employee-dept').value = employee.department || ''; document.getElementById('employee-points').value = employee.points || 0; document.getElementById('employee-modal').classList.add('active'); }
-function saveEmployee() {
+async function saveEmployee() {
 const editId = document.getElementById('employee-edit-id').value;
 const empId = document.getElementById('employee-empid').value.trim();
 const name = document.getElementById('employee-name').value.trim();
@@ -2866,7 +2922,8 @@ if(duplicate) return showAlert('Employee ID already exists', 'error');
 const employee = {employeeId: empId, name: name, department: dept, points: points, updatedAt: Date.now()};
 if(editId) { db.ref('loyalty/employees/' + editId).update(employee).then(() => { showAlert('Employee updated!', 'success'); closeModal('employee-modal'); }); }
 else {
-employee.points = points; employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now(); employee.password = btoa(empId);
+employee.points = points; employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now();
+try { employee.password = await hashPassword(empId); } catch(err) { return showAlert('Could not save the password: ' + err.message, 'error'); }
 employee.accountStatus = 'Pending'; employee.employmentStatus = 'active';
 db.ref('loyalty/employees').push(employee).then(() => { showAlert('Employee added! Default password is Employee ID.', 'success'); closeModal('employee-modal'); });
 }
@@ -2876,20 +2933,22 @@ function downloadEmployeeTemplate() { const ws = XLSX.utils.aoa_to_sheet([['Empl
 function uploadEmployees(input) {
 const file = input.files[0]; if(!file) return;
 const reader = new FileReader();
-reader.onload = function(e) {
+reader.onload = async function(e) {
 const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, {type: 'array'}); const firstSheet = workbook.Sheets[workbook.SheetNames[0]]; const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
 let count = 0;
+const uploads = [];
 jsonData.slice(1).forEach(row => {
 if(row[0] && row[1] && row[2]) {
-db.ref('loyalty/employees').push({
-employeeId: row[0], name: row[1], department: row[2], points: parseInt(row[3]) || 0, password: btoa(row[4] || row[0]),
+count++;
+uploads.push(hashPassword(row[4] || row[0]).then(hashed => db.ref('loyalty/employees').push({
+employeeId: row[0], name: row[1], department: row[2], points: parseInt(row[3]) || 0, password: hashed,
 totalEarned: 0, totalSpent: 0, createdAt: Date.now(),
 accountStatus: 'Pending', employmentStatus: 'active'
-});
-count++;
+})));
 }
 });
-showAlert(`${count} employees uploaded!`, 'success'); input.value = '';
+Promise.all(uploads).then(() => { showAlert(`${count} employees uploaded!`, 'success'); input.value = ''; })
+.catch(err => showAlert('Upload failed: ' + err.message, 'error'));
 };
 reader.readAsArrayBuffer(file);
 }
@@ -3346,6 +3405,37 @@ XLSX.writeFile(wb, fileName);
 showAlert('Excel report downloaded successfully!', 'success');
 }
 // ============ BACKUP & RESTORE FUNCTIONS ============
+// One-time conversion: legacy btoa(password) records -> salted SHA-256. Passwords themselves do not change.
+async function convertStoredPasswords(btn) {
+if(!isAdmin) return showAlert('Please log in as admin first.', 'error');
+if(!confirm('Convert every saved employee password to the new secure format?\n\nEach employee keeps the same password - nothing changes for them.')) return;
+const resultBox = document.getElementById('password-convert-result');
+if(btn) { btn.disabled = true; btn.innerText = 'Converting...'; }
+try {
+const snap = await db.ref('loyalty/employees').once('value');
+const rows = [];
+snap.forEach(child => rows.push({key: child.key, data: child.val() || {}}));
+const updates = {};
+let converted = 0, already = 0, skipped = 0;
+for(const row of rows) {
+const stored = row.data.password;
+if(isHashedPassword(stored)) { already++; continue; }
+let plain = null;
+try { plain = atob(stored); } catch(e) { plain = null; }
+if(!plain) { skipped++; continue; }
+updates['loyalty/employees/' + row.key + '/password'] = await hashPassword(plain);
+converted++;
+}
+if(converted > 0) await db.ref().update(updates);
+resultBox.innerHTML = `<strong>Conversion finished.</strong><br>${converted} password(s) converted to the new secure format.<br>${already} already in the new format.<br>${skipped} skipped (no password saved on record).`;
+resultBox.style.display = 'block';
+showAlert(`Password conversion done: ${converted} converted, ${already} already done, ${skipped} skipped.`, 'success');
+} catch(err) {
+showAlert('Conversion failed: ' + err.message, 'error');
+} finally {
+if(btn) { btn.disabled = false; btn.innerText = '🔐 Convert Stored Passwords'; }
+}
+}
 function downloadBackup() {
 const backupType = document.getElementById('backup-type').value;
 const backupMonth = document.getElementById('backup-month').value;
