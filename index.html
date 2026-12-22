@@ -1246,7 +1246,7 @@ th,td{padding:10px 12px;}
 </div>
 <div class="backup-section">
 <h3>👥 Employee Sign-In Accounts</h3>
-<p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">Two one-time steps after this update. <strong>1. Prepare</strong> gives every employee record its sign-in address and rebuilds the Employee ID lookup with normalised IDs. <strong>2. Create accounts</strong> makes the sign-in accounts, up to 100 per run (Firebase allows 100 new accounts per hour), so nobody has to sign up themselves. Each one starts with their Employee ID as the password and chooses a new one at first login. Both are safe to run again.</p>
+<p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">Two one-time steps after this update. <strong>1. Prepare</strong> gives every employee record its sign-in address and rebuilds the Employee ID lookup with normalised IDs. <strong>2. Create accounts</strong> makes the sign-in accounts, up to 100 per run (Firebase allows 100 new accounts per hour), so nobody has to sign up themselves. First password: ss followed by their Employee ID, like ss1001; they choose their own password the first time they log in. Both are safe to run again.</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;">
 <button class="btn btn-primary" onclick="prepareEmployeeSignIn(this)">🔐 Prepare Employee Sign-In</button>
 <button class="btn btn-success" onclick="createMissingAccounts(this)">👥 Create Accounts</button>
@@ -1568,6 +1568,11 @@ function normId(v) {
 const raw = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 const stripped = raw.replace(/^0+/, '');
 return stripped || raw;
+}
+function initialPassword(employeeId) {
+let pw = ('ss' + normId(employeeId)).toLowerCase();
+while(pw.length < 6) pw += '0';
+return pw;
 }
 const NAME_PREFIXES = ['md', 'mohd', 'mohammed', 'muhammad', 'mohammad'];
 function normName(v) {
@@ -3573,7 +3578,7 @@ async function createMissingAccounts(btn) {
 if(!isAdmin) return showAlert('Please log in as admin first.', 'error');
 const pending = employees.filter(e => String(e.employeeId == null ? '' : e.employeeId).trim() && !e.authUid);
 if(!pending.length) return showAlert('Every employee already has an account.', 'info');
-if(!confirm(`Create sign-in accounts for ${pending.length} employee(s) who have none?\n\nUp to 100 are created in one run. Each one gets the password equal to their Employee ID and must choose a new password at first login.`)) return;
+if(!confirm(`Create sign-in accounts for ${pending.length} employee(s) who have none?\n\nUp to 100 are created in one run. Each first password is ss followed by their Employee ID, like ss1001, and they choose their own password the first time they log in.`)) return;
 const resultBox = document.getElementById('password-convert-result');
 const API_KEY = firebaseConfig.apiKey;
 let created = 0, skipped = 0; const errors = [];
@@ -3586,12 +3591,12 @@ if(!id) { errors.push((emp.name || emp.employeeId) + ': no usable Employee ID');
 try {
 const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + encodeURIComponent(API_KEY), {
 method: 'POST', headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({email: email, password: id, returnSecureToken: true})
+body: JSON.stringify({email: email, password: initialPassword(emp.employeeId), returnSecureToken: true})
 });
 const data = await res.json().catch(() => ({}));
 if(!res.ok) {
 const code = (data && data.error && data.error.message) || ('HTTP ' + res.status);
-errors.push((emp.name || emp.employeeId) + ': ' + code);
+errors.push((emp.name || emp.employeeId) + ' (first password ' + initialPassword(emp.employeeId) + '): ' + code);
 skipped++;
 continue;
 }
@@ -3600,12 +3605,12 @@ await db.ref('loyalty/employees/' + emp.id).update({authUid: uid, authEmail: ema
 await db.ref('loyalty/employeeAuthIndex/' + uid).set(emp.id);
 created++;
 } catch(err) {
-errors.push((emp.name || emp.employeeId) + ': ' + err.message);
+errors.push((emp.name || emp.employeeId) + ' (first password ' + initialPassword(emp.employeeId) + '): ' + err.message);
 skipped++;
 }
 }
 const left = pending.length - created;
-resultBox.innerHTML = `<strong>${created} created, ${left} left, run again in an hour.</strong><br>Each new account signs in with Employee ID + their Employee ID as the first password, then chooses a new one.${skipped ? '<br>' + skipped + ' could not be created:<br>' + errors.slice(0, 15).join('<br>') : ''}`;
+resultBox.innerHTML = `<strong>${created} created, ${left} left, run again in an hour.</strong><br>First password for everyone: ss followed by their Employee ID, like ss1001. They choose their own password the first time they log in.${skipped ? '<br><br>' + skipped + ' could not be created (first password in brackets):<br>' + errors.slice(0, 20).join('<br>') : ''}`;
 resultBox.style.display = 'block';
 if(btn) { btn.disabled = false; btn.innerText = '👥 Create Accounts'; }
 }
