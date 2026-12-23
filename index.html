@@ -708,28 +708,20 @@ th,td{padding:10px 12px;}
 <div class="login-box">
 <div class="card">
 <h2>📝 Employee Sign Up</h2>
-<p style="color:var(--text-muted);margin-bottom:20px;">Create your sign-in for your employee profile. Your points and history stay exactly as they are.</p>
+<p style="color:var(--text-muted);margin-bottom:20px;">Link your existing employee profile to create your loyalty account</p>
 <div class="form-group autocomplete-container">
-<label>Find your name or Employee ID *</label>
-<input type="text" id="signup-search" placeholder="Start typing your name or Employee ID" autocomplete="off" oninput="showPickSuggestions('signup', this.value)">
+<label>Search Employee ID or Name *</label>
+<input type="text" id="signup-search" placeholder="Start typing Employee ID or Name..." oninput="showSignupSuggestions(this.value)">
 <div class="autocomplete-list" id="signup-suggestions"></div>
-<div id="signup-search-note" style="display:none;margin-top:6px;color:var(--danger);font-size:0.85rem;line-height:1.45;"></div>
+<small style="color:var(--text-muted);display:block;margin-top:5px;">Select your profile from the database</small>
 </div>
-<div id="signup-picked" style="display:none;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;">
-<div style="font-weight:700;" id="signup-picked-name"></div>
-<small style="color:var(--text-muted);display:block;margin-top:4px;" id="signup-picked-meta"></small>
-<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearPick('signup')">Change</button>
-<div id="signup-picked-warn" style="display:none;margin-top:12px;color:#991b1b;font-size:0.9rem;line-height:1.5;">This Employee ID already has a login. Use Login, or Forgot Password if you forgot it.</div>
-</div>
-<div id="signup-manual" style="display:none;">
-<div class="form-group"><label>Employee ID *</label><input type="text" id="signup-empid" placeholder="Enter your Employee ID"></div>
-<div class="form-group"><label>Full Name *</label><input type="text" id="signup-name" placeholder="Type your name as HR has it"></div>
-<div class="form-group"><label>Department</label><input type="text" id="signup-dept" placeholder="Optional"></div>
-</div>
-<div id="signup-password-section" style="border-top: 2px solid var(--border); padding-top: 18px; margin-top: 12px;">
+<div class="form-group"><label>Employee ID</label><input type="text" id="signup-empid" readonly></div>
+<div class="form-group"><label>Full Name</label><input type="text" id="signup-name" readonly></div>
+<div class="form-group"><label>Department</label><input type="text" id="signup-dept" readonly></div>
+<div id="signup-password-section" style="display:none; border-top: 2px solid var(--border); padding-top: 18px; margin-top: 12px; animation: fadeIn 0.4s;">
 <div class="form-group"><label>Create Password *</label><input type="password" id="signup-password" placeholder="Min 6 characters"></div>
 <div class="form-group"><label>Confirm Password *</label><input type="password" id="signup-confirm" placeholder="Re-enter password"></div>
-<button class="btn btn-primary btn-full" id="signup-btn" onclick="employeeSignup()">Create Account</button>
+<button class="btn btn-primary btn-full" onclick="employeeSignup()">Create Account</button>
 </div>
 <button class="btn btn-outline btn-full" onclick="showLogin()" style="margin-top:15px;">← Back to Login</button>
 </div>
@@ -739,27 +731,12 @@ th,td{padding:10px 12px;}
 <div id="tab-forgot" class="tab-content">
 <div class="login-box">
 <div class="card">
-<h2>🔑 Forgot Password?</h2>
-<p style="color:var(--text-muted);margin-bottom:20px;line-height:1.55;">Enter your Employee ID and full name, then choose a new password. Nothing else on your profile changes.</p>
-<div class="form-group autocomplete-container">
-<label>Find your name or Employee ID *</label>
-<input type="text" id="fp-search" placeholder="Start typing your name or Employee ID" autocomplete="off" oninput="showPickSuggestions('forgot', this.value)">
-<div class="autocomplete-list" id="fp-suggestions"></div>
-<div id="fp-search-note" style="display:none;margin-top:6px;color:var(--danger);font-size:0.85rem;line-height:1.45;"></div>
-</div>
-<div id="fp-picked" style="display:none;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;">
-<div style="font-weight:700;" id="fp-picked-name"></div>
-<small style="color:var(--text-muted);display:block;margin-top:4px;" id="fp-picked-meta"></small>
-<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearPick('forgot')">Change</button>
-</div>
-<div id="fp-manual" style="display:none;">
-<div class="form-group"><label>Employee ID *</label><input type="text" id="fp-empid" placeholder="Enter your Employee ID"></div>
-<div class="form-group"><label>Full Name *</label><input type="text" id="fp-name" placeholder="Type your name as HR has it"></div>
-</div>
-<div class="form-group"><label>New Password *</label><input type="password" id="fp-password" placeholder="Min 6 characters"></div>
-<div class="form-group"><label>Confirm New Password *</label><input type="password" id="fp-confirm" placeholder="Re-enter password"></div>
-<button class="btn btn-primary btn-full" onclick="resetEmployeePassword()">Save New Password</button>
-<button class="btn btn-outline btn-full" onclick="showLogin()" style="margin-top:15px;">← Back to Login</button>
+<h2>🔑 Reset Password</h2>
+<div class="form-group"><label>Employee ID</label><input type="text" id="forgot-empid"></div>
+<div class="form-group"><label>New Password</label><input type="password" id="forgot-password"></div>
+<div class="form-group"><label>Confirm New Password</label><input type="password" id="forgot-confirm"></div>
+<button class="btn btn-primary btn-full" onclick="resetPassword()">Reset Password</button>
+<button class="btn btn-outline btn-full" onclick="showLogin()" style="margin-top:10px;">← Back to Login</button>
 </div>
 </div>
 </div>
@@ -1290,7 +1267,6 @@ th,td{padding:10px 12px;}
 </div>
 <button class="btn btn-success btn-full" onclick="saveService()">💾 Save Service</button><button class="btn btn-outline btn-full" onclick="closeModal('service-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="employee-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;" id="employee-modal-title">Add Employee</h2><input type="hidden" id="employee-edit-id"><div class="form-group"><label>Employee ID *</label><input type="text" id="employee-empid"></div><div class="form-group"><label>Full Name *</label><input type="text" id="employee-name"></div><div class="form-group"><label>Department *</label><input type="text" id="employee-dept"></div><div class="form-group"><label>Available Reward Points *</label><input type="number" id="employee-points" min="0" value="0"></div><button class="btn btn-success btn-full" onclick="saveEmployee()">💾 Save Employee</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-modal')" style="margin-top:10px;">Cancel</button></div></div>
-<div id="employee-password-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;">🔑 Employee Sign-In</h2><p id="employee-password-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;line-height:1.5;">This employee sets their own password with Sign Up, and can change it any time with Forgot Password on the login page. Nothing here can set a password for them.</div><button class="btn btn-outline btn-full" onclick="closeModal('employee-password-modal')">Close</button></div></div>
 <div id="employee-status-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;" id="employee-status-title">Mark Employee Inactive</h2><p id="employee-status-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div id="employee-status-note" style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;"></div><button class="btn btn-warning btn-full" id="employee-status-confirm" onclick="confirmEmployeeStatusChange()">🚪 Mark Inactive</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-status-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="redeem-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Redeem Service</h2><div id="redeem-details"></div><button class="btn btn-warning btn-full" onclick="confirmRedeem()">🎟️ Request Voucher</button><button class="btn btn-outline btn-full" onclick="closeRedeemModal()" style="margin-top:10px;">Cancel</button></div></div>
 <div id="ticket-modal" class="modal"><div class="modal-content" style="max-width:720px;"><h2 style="color:var(--brand);margin-bottom:15px;">🎟️ Service Voucher</h2><div id="voucher-content"></div><button class="btn btn-primary btn-full" onclick="downloadVoucherPDF()">📥 Download PDF</button><button class="btn btn-outline btn-full" onclick="closeModal('ticket-modal')" style="margin-top:10px;">Close</button></div></div>
@@ -1568,68 +1544,7 @@ function isStarOfTheDay(activityName) {
 return activityName.toLowerCase().includes('star of the day');
 }
 // ============ DATA LOADING ============
-// ============ EMPLOYEE SIGN-IN (Firebase Authentication) ============
-// Every employee has a real Firebase Auth account. Its address is built from the
-// Employee ID, so the login screen still asks only for Employee ID + password.
-const EMPLOYEE_EMAIL_DOMAIN = 'employees.myrewards.app';
-function normId(v) {
-const raw = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-const stripped = raw.replace(/^0+/, '');
-return stripped || raw;
-}
-function initialPassword(employeeId) {
-let pw = ('ss' + normId(employeeId)).toLowerCase();
-while(pw.length < 6) pw += '0';
-return pw;
-}
-const NAME_PREFIXES = ['md', 'mohd', 'mohammed', 'muhammad', 'mohammad'];
-function normName(v) {
-return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
-.filter(w => w && NAME_PREFIXES.indexOf(w) === -1).join('');
-}
-function namesMatch(typed, stored) {
-const a = normName(typed), b = normName(stored);
-if(!a || !b) return false;
-return b.indexOf(a) !== -1 || a.indexOf(b) !== -1;
-}
-function employeeAuthEmail(employeeId) {
-const clean = normId(employeeId);
-return clean ? ('e' + clean + '@' + EMPLOYEE_EMAIL_DOMAIN) : '';
-}
-function isAdminEmail(email) { return String(email || '').toLowerCase() === String(ADMIN_EMAIL).toLowerCase(); }
-function showInactiveMessage() {
-const box = document.getElementById('login-inactive-msg');
-if(box) {
-box.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
-box.style.display = 'block';
-}
-showLogin();
-}
-
 function loadData() {
-db.ref('loyalty/branding').on('value', snap => { branding = snap.val() || {}; applyBranding(); });
-auth.onAuthStateChanged(user => { handleAuthState(user).catch(err => { console.error(err); showAlert('Could not load your account: ' + err.message, 'error'); }); });
-}
-let activeListeners = [];
-function track(ref, event, cb) { ref.on(event, cb); activeListeners.push([ref, event, cb]); }
-function detachListeners() { activeListeners.forEach(l => l[0].off(l[1], l[2])); activeListeners = []; }
-function resetCollections() { employees = []; activities = []; services = []; vouchers = []; transactions = []; rewardRequests = []; employeeActivities = []; }
-async function handleAuthState(user) {
-if(!user) {
-if(isAdmin) { isAdmin = false; detachListeners(); resetCollections(); showLogin(); }
-return;
-}
-if(!isAdminEmail(user.email)) { return; }
-detachListeners();
-isAdmin = true; currentUser = null;
-loadAdminData();
-updateNavVisibility();
-switchTab('dashboard', document.getElementById('nav-dashboard'));
-}
-function loadEmployeeData(key, empId) {
-loadAdminData();
-}
-function loadAdminData() {
 db.ref('loyalty/employees').on('value', snap => {
 const data = snap.val();
 employees = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
@@ -1678,6 +1593,10 @@ if(currentProfileEmployee) renderEmployeeProfile();
 db.ref('loyalty/employees').on('value', () => { expiryFlags.emp = true; maybeRunExpiry(); if(isAdmin && document.getElementById('tab-expiry-preview').classList.contains('active')) renderExpiryPreview(); });
 db.ref('loyalty/employeeActivities').on('value', () => { expiryFlags.act = true; maybeRunExpiry(); if(currentUser) updateWalletDisplays(); });
 db.ref('loyalty/transactions').on('value', () => { expiryFlags.tx = true; maybeRunExpiry(); });
+db.ref('loyalty/branding').on('value', snap => {
+branding = snap.val() || {};
+applyBranding();
+});
 }
 function handleLogoUpload(e) { const file = e.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(event) { document.getElementById('brand-logo-preview').src = event.target.result; document.getElementById('brand-logo-preview').style.display = 'block'; }; reader.readAsDataURL(file); }
 function handleBgUpload(e) { const file = e.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = function(event) { document.getElementById('brand-bg-preview').src = event.target.result; document.getElementById('brand-bg-preview').style.display = 'block'; }; reader.readAsDataURL(file); }
@@ -1737,7 +1656,14 @@ function showLogin() { if(isAdmin) logoutAdmin(); document.querySelectorAll('.ta
 function showSignup() {
 document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
 document.getElementById('tab-signup').classList.add('active');
-clearSignupForm();
+document.getElementById('signup-search').value = '';
+document.getElementById('signup-empid').value = '';
+document.getElementById('signup-name').value = '';
+document.getElementById('signup-dept').value = '';
+document.getElementById('signup-password').value = '';
+document.getElementById('signup-confirm').value = '';
+document.getElementById('signup-password-section').style.display = 'none';
+selectedSignupEmployee = null;
 }
 function showForgotPassword() { document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); document.getElementById('tab-forgot').classList.add('active'); }
 function updateNavVisibility() {
@@ -1757,10 +1683,10 @@ document.getElementById('nav-login').classList.remove('hidden');
 document.getElementById('nav-login').innerText = '🔐 Login';
 }
 }
-// ============ PASSWORD SECURITY ============
+// ============ AUTH ============
 // Passwords are stored as: sha256$<salt>$<hash>
 // salt = 16 random bytes as hex; hash = SHA-256(salt + ":" + password) as hex.
-// The browser's built-in Web Crypto does the hashing, so there is nothing extra to load.
+// Older records may still hold btoa(password) or the password itself.
 const PASSWORD_HASH_PREFIX = 'sha256$';
 function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
 function randomSaltHex() { const b = new Uint8Array(16); window.crypto.getRandomValues(b); return bytesToHex(b); }
@@ -1774,6 +1700,16 @@ const salt = saltHex || randomSaltHex();
 return PASSWORD_HASH_PREFIX + salt + '$' + await sha256Hex(salt + ':' + password);
 }
 function isHashedPassword(stored) { return typeof stored === 'string' && stored.indexOf(PASSWORD_HASH_PREFIX) === 0; }
+function normId(v) {
+const raw = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+const stripped = raw.replace(/^0+/, '');
+return stripped || raw;
+}
+function initialPassword(employeeId) {
+let pw = ('ss' + normId(employeeId)).toLowerCase();
+while(pw.length < 6) pw += '0';
+return pw;
+}
 async function verifyPassword(stored, password) {
 if(!stored) return false;
 if(isHashedPassword(stored)) {
@@ -1781,258 +1717,138 @@ const parts = stored.split('$');
 if(parts.length !== 3) return false;
 return (await hashPassword(password, parts[1])) === stored;
 }
-// Old records kept btoa(password). Still accepted so nobody is locked out before the
-// one-time admin conversion runs. New and changed passwords are always hashed.
-try { return stored === btoa(password); } catch(e) { return false; }
+// Older records may hold btoa(password) or the password itself. Both are still
+// accepted so nobody is locked out; a successful match upgrades the record.
+try { if(stored === btoa(password)) return true; } catch(e) {}
+return stored === password;
 }
-// ============ AUTH ============
 function employeeLogin() {
-const empIdRaw = document.getElementById('login-empid').value;
-const empId = empIdRaw.trim();
-const password = document.getElementById('login-password').value.trim();
+const empId = document.getElementById('login-empid').value.trim();
+const password = document.getElementById('login-password').value;
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
 const inactiveMsg = document.getElementById('login-inactive-msg');
-if(inactiveMsg) inactiveMsg.style.display = 'none';
-runEmployeeLogin(empIdRaw, empId, password);
-}
-async function fetchEmployeeRows() {
-try {
-const url = (firebaseConfig.databaseURL || 'https://hostloyaltyprogram-default-rtdb.firebaseio.com') + '/loyalty/employees.json';
-const res = await fetch(url, {cache: 'no-store'});
-if(res.ok) {
-const json = await res.json();
-if(json && typeof json === 'object') {
-const rows = Object.keys(json).map(k => ({id: k, data: json[k] || {}}));
-if(rows.length) return {rows: rows, source: 'rest'};
-}
-}
-} catch(e) {}
-try {
-const snap = await db.ref('loyalty/employees').once('value');
-return {rows: collectEmployeeRows(snap), source: 'sdk'};
-} catch(e) {
-return {rows: [], source: 'none'};
-}
-}
-let employeeDirectory = null;
-let employeeDirectoryAt = 0;
-async function loadEmployeeDirectory() {
-if(employeeDirectory && (Date.now() - employeeDirectoryAt) < 60000) return employeeDirectory;
-const read = await fetchEmployeeRows();
-employeeDirectory = read.rows || [];
-employeeDirectoryAt = Date.now();
-return employeeDirectory;
-}
-function pickPrefix(mode) { return mode === 'signup' ? 'signup' : 'fp'; }
-function enableManualPick(mode) {
-const el = document.getElementById(pickPrefix(mode) + '-manual');
-if(el) el.style.display = 'block';
-}
-async function showPickSuggestions(mode, query) {
-const pre = pickPrefix(mode);
-const box = document.getElementById(pre + '-suggestions');
-if(!box) return;
-const q = String(query || '').trim();
-if(q.length < 2) { box.classList.remove('active'); box.innerHTML = ''; const n0 = document.getElementById(pre + '-search-note'); if(n0) { n0.style.display = 'none'; n0.innerText = ''; } return; }
-let rows = [];
-try { rows = await loadEmployeeDirectory(); } catch(e) { rows = []; }
-if(!rows.length) { enableManualPick(mode); box.classList.remove('active'); return; }
-const nq = normId(q);
-const lq = q.toLowerCase();
-const matched = rows.filter(r => {
-const nm = String(r.data.name || '').toLowerCase();
-const id = String(r.data.employeeId == null ? '' : r.data.employeeId);
-return nm.indexOf(lq) !== -1 || (nq && normId(id) === nq) || id.toLowerCase().indexOf(lq) !== -1;
-});
-const hits = (mode === 'signup' ? matched.filter(r => !r.data.password) : matched).slice(0, 8);
-const registeredOnly = (mode === 'signup' && !hits.length && matched.length > 0);
-const note = document.getElementById(pre + '-search-note');
-if(hits.length) {
-if(note) { note.style.display = 'none'; note.innerText = ''; }
-box.innerHTML = hits.map(r => `<div class="autocomplete-item" onclick="pickEmployee('${mode}','${r.id}')"><strong>${r.data.name || ''}</strong><small>${r.data.employeeId || ''} • ${r.data.department || 'N/A'}</small></div>`).join('');
-} else {
-box.innerHTML = '';
-box.classList.remove('active');
-if(note) {
-note.innerText = registeredOnly ? 'This person already has a login. Use Login, or Forgot Password if you forgot it.' : 'If your name is not in this list, ask the admin to add you first.';
-note.style.display = 'block';
-}
-return;
-}
-box.classList.add('active');
-}
-function pickEmployee(mode, id) {
-const pre = pickPrefix(mode);
-const rows = employeeDirectory || [];
-const rec = rows.find(r => r.id === id);
-if(!rec) return;
-const empIdEl = document.getElementById(pre + '-empid');
-const nameEl = document.getElementById(pre + '-name');
-const deptEl = document.getElementById(pre + '-dept');
-if(empIdEl) empIdEl.value = rec.data.employeeId == null ? '' : String(rec.data.employeeId);
-if(nameEl) nameEl.value = rec.data.name || '';
-if(deptEl) deptEl.value = rec.data.department || '';
-const picked = document.getElementById(pre + '-picked');
-if(picked) picked.style.display = 'block';
-const pn = document.getElementById(pre + '-picked-name');
-if(pn) pn.innerText = (rec.data.name || '') + ' — ' + (rec.data.employeeId == null ? '' : rec.data.employeeId);
-const pm = document.getElementById(pre + '-picked-meta');
-if(pm) pm.innerText = (rec.data.department || 'No department') + (mode === 'signup' && rec.data.password ? ' • already has a login' : '');
-const search = document.getElementById(pre + '-search');
-if(search) search.value = '';
-const box = document.getElementById(pre + '-suggestions');
-if(box) { box.classList.remove('active'); box.innerHTML = ''; }
-const noteEl = document.getElementById(pre + '-search-note'); if(noteEl) { noteEl.style.display = 'none'; noteEl.innerText = ''; }
-const manual = document.getElementById(pre + '-manual');
-if(manual) manual.style.display = 'none';
-const warn = document.getElementById(pre + '-picked-warn');
-if(warn) warn.style.display = (mode === 'signup' && rec.data.password) ? 'block' : 'none';
-const btn = document.getElementById('signup-btn');
-if(mode === 'signup' && btn) btn.disabled = !!rec.data.password;
-}
-function clearPick(mode) {
-const pre = pickPrefix(mode);
-['empid','name','dept'].forEach(f => { const el = document.getElementById(pre + '-' + f); if(el) el.value = ''; });
-const picked = document.getElementById(pre + '-picked'); if(picked) picked.style.display = 'none';
-const warn = document.getElementById(pre + '-picked-warn'); if(warn) warn.style.display = 'none';
-const box = document.getElementById(pre + '-suggestions'); if(box) { box.classList.remove('active'); box.innerHTML = ''; }
-if(mode === 'signup') { const btn = document.getElementById('signup-btn'); if(btn) btn.disabled = false; }
-}
-function collectEmployeeRows(snap) {
+inactiveMsg.style.display = 'none';
+db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', async snap => {
 const rows = [];
-if(snap) snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
-return rows;
-}
-async function runEmployeeLogin(empIdRaw, empId, password) {
-const target = normId(empId);
-const read = await fetchEmployeeRows();
-const rows = read.rows;
-const readSource = read.source;
-if(!rows.length) return showAlert('Could not read the employee list. Please check your connection and try again. [diagnostic: source ' + readSource + ']', 'error');
-const firstIds = rows.slice(0, 3).map(r => String(r.data.employeeId)).join(', ') || 'none';
-const matches = rows.filter(r => normId(r.data.employeeId) === target);
-let restInfo = 'rest: n/a';
+snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
+let found = null;
+let employeeKey = null;
+let legacyMatch = false;
 try {
-const r = await fetch('https://hostloyaltyprogram-default-rtdb.firebaseio.com/loyalty/employees.json?shallow=true', {cache: 'no-store'});
-let j = null;
-try { j = await r.json(); } catch(e) { j = null; }
-const cnt = (j && typeof j === 'object') ? Object.keys(j).length : 'n/a';
-restInfo = 'rest: ' + r.status + '/' + cnt;
-} catch(e) { restInfo = 'rest: failed (' + ((e && e.message) || e) + ')'; }
-restInfo += ', online: ' + (navigator.onLine ? 'yes' : 'no');
-const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, rows: ${rows.length}, source: ${readSource}, ids: ${firstIds}, ${restInfo}, password on record: `;
-if(!matches.length) return showAlert('Invalid Employee ID or Password.' + diag + 'no) [diagnostic]', 'error');
-let hasAnyPassword = false;
-let found = null, key = null;
-try {
-for(const m of matches) {
-if(!m.data.password) continue;
-hasAnyPassword = true;
-if(await verifyPassword(m.data.password, password)) { key = m.id; found = m.data; break; }
+for(const row of rows) {
+if(!row.data.password) continue;
+if(await verifyPassword(row.data.password, password)) { found = {id: row.id, ...row.data}; employeeKey = row.id; legacyMatch = !isHashedPassword(row.data.password); break; }
 }
-} catch(err) { return showAlert('Could not check the password: ' + err.message + ' [diagnostic]', 'error'); }
-if(!found) return showAlert((hasAnyPassword ? 'Invalid Employee ID or Password.' : 'This Employee ID has no password yet. Please use Sign Up to create one.') + diag + (hasAnyPassword ? 'yes' : 'no') + ') [diagnostic]', 'error');
+} catch(err) {
+return showAlert('Could not check the password: ' + err.message, 'error');
+}
+if(!found) {
+for(const row of rows) {
+if(row.data.password) continue;
+const legacy = initialPassword(row.data.employeeId);
+if(legacy && password === legacy) { found = {id: row.id, ...row.data}; employeeKey = row.id; legacyMatch = true; break; }
+}
+}
+if(found) {
+if(legacyMatch) {
+try {
+const upgraded = await hashPassword(password);
+found.password = upgraded;
+db.ref('loyalty/employees/' + employeeKey + '/password').set(upgraded).catch(() => {});
+} catch(e) {}
+}
 if(isEmployeeInactive(found)) {
-const box = document.getElementById('login-inactive-msg');
-if(box) {
-box.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
-box.style.display = 'block';
-}
+inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
+inactiveMsg.style.display = 'block';
 document.getElementById('login-password').value = '';
 return;
 }
-currentUser = {id: key, ...found};
+currentUser = found;
 isAdmin = false;
-db.ref('loyalty/employees/' + key + '/lastLogin').set(Date.now()).catch(() => {});
-loadEmployeeData(key, found.employeeId);
-updateNavVisibility();
-switchTab('points', document.getElementById('nav-points'));
+db.ref('loyalty/employees/' + employeeKey).update({ accountStatus: 'Account Created', lastLogin: Date.now() });
+onLoginSuccess();
+} else {
+showAlert('Invalid Employee ID or Password', 'error');
 }
-function showSignupSuggestions(query) { }
-function selectSignupEmployee(empId) { }
-async function clearSignupForm(){
-['signup-empid','signup-name','signup-dept','signup-password','signup-confirm','signup-search'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
-clearPick('signup');
+});
 }
-async function employeeSignup() {
-const empId = document.getElementById('signup-empid').value.trim();
-const name = document.getElementById('signup-name').value.trim();
-const dept = document.getElementById('signup-dept').value.trim();
-const password = document.getElementById('signup-password').value.trim();
-const confirm = document.getElementById('signup-confirm').value.trim();
-if(!empId || !name) return showAlert('Please enter your Employee ID and full name', 'error');
+function showSignupSuggestions(query) {
+const container = document.getElementById('signup-suggestions');
+if(!query || query.length < 2) { container.classList.remove('active'); return; }
+const matches = employees.filter(e => {
+const matchSearch = e.name.toLowerCase().includes(query.toLowerCase()) || e.employeeId.toLowerCase().includes(query.toLowerCase());
+return matchSearch;
+}).slice(0, 5);
+if(matches.length === 0) {
+container.innerHTML = '<div class="autocomplete-item" style="color:var(--danger);cursor:default;"><small>No matching employees found. Please contact HR.</small></div>';
+container.classList.add('active');
+return;
+}
+container.innerHTML = matches.map(e => {
+const statusBadge = e.accountStatus === 'Account Created' ? '<span style="color:var(--danger);font-size:0.75rem;"> (Account Already Created)</span>' : '';
+return `<div class="autocomplete-item" onclick="selectSignupEmployee('${e.id}')"><strong>${e.name}</strong>${statusBadge}<small>ID: ${e.employeeId} • ${e.department || 'N/A'}</small></div>`;
+}).join('');
+container.classList.add('active');
+}
+function selectSignupEmployee(empId) {
+const emp = employees.find(e => e.id === empId);
+if(!emp) return;
+if(emp.accountStatus === 'Account Created') {
+showAlert('This employee profile already has an account. Please login or use Forgot Password.', 'warning');
+return;
+}
+selectedSignupEmployee = emp;
+document.getElementById('signup-empid').value = emp.employeeId;
+document.getElementById('signup-name').value = emp.name;
+document.getElementById('signup-dept').value = emp.department || '';
+document.getElementById('signup-search').value = emp.name + ' (' + emp.employeeId + ')';
+document.getElementById('signup-suggestions').classList.remove('active');
+document.getElementById('signup-password-section').style.display = 'block';
+}
+function employeeSignup() {
+if(!selectedSignupEmployee) return showAlert('Please select an employee profile first.', 'error');
+const password = document.getElementById('signup-password').value;
+const confirm = document.getElementById('signup-confirm').value;
 if(!password) return showAlert('Please enter a password', 'error');
 if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
 if(password !== confirm) return showAlert('Passwords do not match', 'error');
-const btn = document.getElementById('signup-btn');
-if(btn) { btn.disabled = true; btn.innerText = 'Creating account...'; }
-try {
-const hashed = await hashPassword(password);
-const target = normId(empId);
-const read = await fetchEmployeeRows();
-if(!read.rows.length) throw new Error('Could not read the employee list. Please check your connection and try again.');
-let key = null, rec = null;
-read.rows.forEach(r => { if(normId(r.data.employeeId) === target) { key = r.id; rec = r.data; } });
-if(key) {
-if(rec.password) throw new Error('This Employee ID already has an account. Use Forgot Password if you cannot log in.');
-if(isEmployeeInactive(rec)) throw new Error('This employee is inactive and cannot sign in. Please contact HR.');
-if(!namesMatch(name, rec.name)) throw new Error('The name does not match the employee record for this Employee ID. Please type your name exactly as HR has it.');
-await db.ref('loyalty/employees/' + key).update({password: hashed, accountStatus: 'Account Created', claimedAt: Date.now(), lastLogin: Date.now()});
-currentUser = {id: key, ...rec, password: hashed, accountStatus: 'Account Created'};
-} else {
-const ref = db.ref('loyalty/employees').push();
-const rec2 = {employeeId: empId, name: name, department: dept, points: 0, totalEarned: 0, totalSpent: 0, createdAt: Date.now(), accountStatus: 'Account Created', employmentStatus: 'active', selfRegistered: true, claimedAt: Date.now(), password: hashed, lastLogin: Date.now()};
-await ref.set(rec2);
-currentUser = {id: ref.key, ...rec2};
-}
+const emp = selectedSignupEmployee;
+if(isEmployeeInactive(emp)) { showAlert('This employee is inactive and cannot create an account. Please contact HR.', 'error'); return; }
+db.ref('loyalty/employees/' + emp.id).update({
+password: btoa(password),
+accountStatus: 'Account Created',
+lastLogin: Date.now()
+}).then(() => {
+currentUser = {id: emp.id, ...emp, password: btoa(password), accountStatus: 'Account Created'};
 isAdmin = false;
-clearSignupForm();
-showAlert('Account created. You are signed in.', 'success');
-loadEmployeeData(currentUser.id, currentUser.employeeId);
-updateNavVisibility();
-switchTab('points', document.getElementById('nav-points'));
-} catch(err) {
-showAlert('Could not create the account: ' + err.message, 'error');
-} finally {
-if(btn) { btn.disabled = false; btn.innerText = 'Create Account'; }
+showAlert('Account created successfully!', 'success');
+onLoginSuccess();
+document.getElementById('signup-search').value = '';
+document.getElementById('signup-empid').value = '';
+document.getElementById('signup-name').value = '';
+document.getElementById('signup-dept').value = '';
+document.getElementById('signup-password').value = '';
+document.getElementById('signup-confirm').value = '';
+document.getElementById('signup-password-section').style.display = 'none';
+selectedSignupEmployee = null;
+}).catch(err => showAlert('Error creating account: ' + err.message, 'error'));
 }
-}
-async function resetEmployeePassword() {
-const empId = document.getElementById('fp-empid').value.trim();
-const name = document.getElementById('fp-name').value.trim();
-const password = document.getElementById('fp-password').value.trim();
-const confirm = document.getElementById('fp-confirm').value.trim();
-if(!empId || !name) return showAlert('Please enter your Employee ID and full name', 'error');
-if(!password) return showAlert('Please enter a new password', 'error');
+function resetPassword() {
+const empId = document.getElementById('forgot-empid').value.trim();
+const password = document.getElementById('forgot-password').value;
+const confirm = document.getElementById('forgot-confirm').value;
+if(!empId || !password) return showAlert('Please fill all fields', 'error');
 if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
 if(password !== confirm) return showAlert('Passwords do not match', 'error');
-try {
-const hashed = await hashPassword(password);
-const target = normId(empId);
-const read = await fetchEmployeeRows();
-if(!read.rows.length) throw new Error('Could not read the employee list. Please check your connection and try again.');
-let key = null, rec = null;
-read.rows.forEach(r => { if(normId(r.data.employeeId) === target) { key = r.id; rec = r.data; } });
-if(!key) throw new Error('No employee record was found for that Employee ID.');
-if(isEmployeeInactive(rec)) throw new Error('This employee is inactive and cannot sign in. Please contact HR.');
-if(!namesMatch(name, rec.name)) throw new Error('The name does not match the employee record for this Employee ID.');
-await db.ref('loyalty/employees/' + key).update({password: hashed, accountStatus: 'Account Created'});
-showAlert('Password changed. Please log in with your new password.', 'success');
-['fp-empid','fp-name','fp-password','fp-confirm'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', snap => {
+if(!snap.exists()){showAlert('Employee ID not found', 'error'); return;}
+snap.forEach(child => { db.ref('loyalty/employees/' + child.key).update({password: btoa(password)}); });
+showAlert('Password reset successfully! Please login.', 'success');
 showLogin();
-} catch(err) {
-showAlert('Could not change the password: ' + err.message, 'error');
+});
 }
-}
-// Password resets are admin-only now: see openSetPasswordModal() in the Manage Employees section.
 function onLoginSuccess() { updateNavVisibility(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
-function logout() { if(auth.currentUser) auth.signOut().catch(() => {}); currentUser = null; isAdmin = false; detachListeners(); resetCollections(); updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
-function showSignup() {
-document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-document.getElementById('tab-signup').classList.add('active');
-clearSignupForm();
-}
-
+function logout() { currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
 function logoutAdmin() { isAdmin = false; if(auth.currentUser) auth.signOut(); updateNavVisibility(); }
 function showAdminLogin() {
 const modal = document.getElementById('admin-login-modal');
@@ -2103,14 +1919,30 @@ applyBranding();
 const EXPIRY_START_YEAR = 2026;
 const expiryFlags = {emp:false, act:false, tx:false};
 const expiryInFlight = {};
-const EXPIRY_NEVER_LIST = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-function recNever(r) { if(r.neverExpires === true) return true; if(r.neverExpires === false) return false; return EXPIRY_NEVER_LIST.some(a => String(r.activityName || '').toLowerCase().includes(a)); }
+const EXPIRY_NEVER_LIST = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero - nominee','sustainability hero - winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up','host nomination of the month','nominated sustainability hero','sustainability hero winner','leader nomination of the quarter'];
+function normPhrase(v) { return String(v == null ? '' : v).toLowerCase().replace(/[\u2013\u2014]/g, '-').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function activityByName(name) { const n = normPhrase(name); if(!n) return null; return activities.find(a => normPhrase(a.name) === n) || null; }
+function activityNeverByName(name) {
+const act = activityByName(name);
+if(act && act.expiryType) return act.expiryType === 'never';
+const n = normPhrase(name);
+return EXPIRY_NEVER_LIST.some(a => n.indexOf(normPhrase(a)) !== -1);
+}
+// The activity's own setting in Activity Setup decides. A stored neverExpires:false no longer overrides it.
+function recNever(r) {
+const act = activityByName(r.activityName);
+if(act && act.expiryType === 'never') return true;
+if(r.neverExpires === true) return true;
+if(act && act.expiryType === 'date') return false;
+const n = normPhrase(r.activityName);
+return EXPIRY_NEVER_LIST.some(a => n.indexOf(normPhrase(a)) !== -1);
+}
 function recExpiryYear(r) { if(r.expiryDate) { const y = parseInt(String(r.expiryDate).slice(0,4)); if(y) return y; } const y2 = Number(r.year); if(y2) return y2; return new Date(r.activityDate || r.createdAt || Date.now()).getFullYear(); }
 // Replays the employee's history in time order. Spending uses expiring lots first (oldest year first), then carry-forward.
 function buildLedger(emp) {
 const ev = [];
-employeeActivities.filter(r => String(r.employeeId) === String(emp.employeeId)).forEach(r => ev.push({t: Number(r.createdAt) || new Date(r.activityDate || 0).getTime() || 0, k: 'earn', p: Number(r.points) || 0, never: recNever(r), y: recExpiryYear(r)}));
-transactions.filter(x => String(x.employeeId) === String(emp.employeeId) && (x.type === 'spend' || x.type === 'cancel')).forEach(x => ev.push({t: Number(x.timestamp) || 0, k: x.type, p: Math.abs(Number(x.points) || 0)}));
+employeeActivities.filter(r => normId(r.employeeId) === normId(emp.employeeId)).forEach(r => ev.push({t: Number(r.createdAt) || new Date(r.activityDate || 0).getTime() || 0, k: 'earn', p: Number(r.points) || 0, never: recNever(r), y: recExpiryYear(r)}));
+transactions.filter(x => normId(x.employeeId) === normId(emp.employeeId) && (x.type === 'spend' || x.type === 'cancel')).forEach(x => ev.push({t: Number(x.timestamp) || 0, k: x.type, p: Math.abs(Number(x.points) || 0)}));
 const ey = emp.expiredYears || {};
 Object.keys(ey).forEach(y => ev.push({t: Number((ey[y] || {}).ts) || 0, k: 'expire', y: Number(y)}));
 ev.sort((a,b) => a.t - b.t);
@@ -2163,7 +1995,6 @@ if(!rec || !(Number(rec.amount) > 0)) return Promise.resolve();
 return db.ref('loyalty/transactions/expire_' + emp.id + '_' + year).transaction(cur => cur ? undefined : { employeeId: emp.employeeId, employeeName: emp.name, type: 'expire', activityName: 'Points expired on 31 Dec ' + year, points: Number(rec.amount), runningBalance: Number(rec.balanceAfter) || 0, addedBy: 'system', timestamp: Number(rec.ts) || Date.now(), expiryYear: year });
 }
 function maybeRunExpiry() {
-if(!isAdmin) return;
 if(!(expiryFlags.emp && expiryFlags.act && expiryFlags.tx)) return;
 if(!employees.length) return;
 const cy = new Date().getFullYear(); if(cy - 1 < EXPIRY_START_YEAR) return;
@@ -2175,7 +2006,6 @@ const ey = emp.expiredYears || {};
 Object.keys(ey).forEach(y => { const k = 'fix_' + emp.id + '_' + y; if(expiryInFlight[k]) return; if(transactions.some(x => x.type === 'expire' && String(x.employeeId) === String(emp.employeeId) && Number(x.expiryYear) === Number(y))) return; expiryInFlight[k] = true; ensureExpiryTx(emp, y, ey[y]).catch(err => { console.error('Expiry history repair failed', err); expiryInFlight[k] = false; }); });
 });
 }
-
 function renderExpiryPreview() {
 const tbody = document.getElementById('expiry-preview-tbody'); if(!tbody) return;
 const cy = new Date().getFullYear(); let total = 0, affected = 0;
@@ -2347,7 +2177,7 @@ expiryDate = `${year}-12-31`;
 neverExpires = false;
 }
 } else {
-neverExpires = NEVER_EXPIRE_ACTIVITIES.some(a => activityName.toLowerCase().includes(a));
+neverExpires = activityNeverByName(activityName);
 }
 const activityRecord = {
 employeeId: empId,
@@ -2440,7 +2270,7 @@ else {
 const dateObj = new Date(activityDate); const month = dateObj.getMonth() + 1; const year = dateObj.getFullYear();
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const NEVER_EXPIRE_ACTIVITIES = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-const neverExpires = NEVER_EXPIRE_ACTIVITIES.some(a => String(activityName).toLowerCase().includes(a));
+const neverExpires = activityNeverByName(activityName);
 const activityRecord = { employeeId: String(empId), employeeName: String(empName), employeeDept: emp.department || '', activityName: String(activityName), points: points, activityDate: String(activityDate), month: month, monthName: monthNames[month - 1], year: year, remarks: String(remarks), addedBy: 'admin-bulk', createdAt: Date.now(), neverExpires: neverExpires };
 db.ref('loyalty/employeeActivities').push(activityRecord);
 const newPoints = (emp.points || 0) + points; const newTotalEarned = (emp.totalEarned || 0) + points;
@@ -2544,7 +2374,7 @@ const month = dateObj.getMonth() + 1;
 const year = dateObj.getFullYear();
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const neverExpiresList = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-const neverExpires = neverExpiresList.some(a => activityName.toLowerCase().includes(a));
+const neverExpires = activityNeverByName(activityName);
 let successCount = 0;
 let errorCount = 0;
 const promises = bulkSelectedEmployees.map(emp => {
@@ -2726,7 +2556,7 @@ const month = dateObj.getMonth() + 1;
 const year = dateObj.getFullYear();
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const NEVER_EXPIRE_ACTIVITIES = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-const neverExpires = NEVER_EXPIRE_ACTIVITIES.some(a => activityName.toLowerCase().includes(a));
+const neverExpires = activityNeverByName(activityName);
 const updatedRecord = {
 employeeId: empId,
 employeeName: empName,
@@ -2785,7 +2615,7 @@ showAlert(`Activity deleted! ${record.points} points reversed from ${record.empl
 function renderEmployeeActivityHistory() {
 if(!currentUser) return;
 const monthFilter = document.getElementById('history-month-filter').value; const yearFilter = document.getElementById('history-year-filter').value;
-let myActivities = employeeActivities.filter(a => String(a.employeeId) === String(currentUser.employeeId));
+let myActivities = employeeActivities.filter(a => a.employeeId === currentUser.employeeId);
 if(monthFilter) myActivities = myActivities.filter(a => a.month === parseInt(monthFilter));
 if(yearFilter) myActivities = myActivities.filter(a => a.year === parseInt(yearFilter));
 myActivities.sort((a,b) => b.createdAt - a.createdAt);
@@ -2804,7 +2634,7 @@ return `<div class="transaction-item earn"><div class="transaction-info"><strong
 function renderEmployeeTransactions() {
 if(!currentUser) return;
 const monthFilter = document.getElementById('trans-month-filter').value; const yearFilter = document.getElementById('trans-year-filter').value;
-let myTrans = transactions.filter(t => String(t.employeeId) === String(currentUser.employeeId));
+let myTrans = transactions.filter(t => t.employeeId === currentUser.employeeId);
 if(monthFilter) myTrans = myTrans.filter(t => { const d = new Date(t.timestamp); return (d.getMonth() + 1) === parseInt(monthFilter); });
 if(yearFilter) myTrans = myTrans.filter(t => { const d = new Date(t.timestamp); return d.getFullYear() === parseInt(yearFilter); });
 myTrans.sort((a,b) => b.timestamp - a.timestamp);
@@ -2867,7 +2697,6 @@ function viewApprovedVoucher(requestId) {
 const request = rewardRequests.find(r => r.id === requestId); if(!request) return;
 let voucher = vouchers.find(v => v.requestId === requestId);
 if(!voucher) {
-if(!isAdmin) { showAlert('This voucher is not ready yet. Please ask the admin to approve the request.', 'warning'); return; }
 const issueDate = Date.now(); const expiryDate = new Date(); expiryDate.setMonth(expiryDate.getMonth() + 1); const serialNo = 'VOU-' + Date.now().toString().slice(-8);
 voucher = { id: db.ref('loyalty/vouchers').push().key, requestId: requestId, serialNo: serialNo, employeeId: request.employeeId, employeeName: request.employeeName, employeeDept: request.employeeDept, serviceId: request.serviceId, serviceName: request.serviceName, serviceCategory: request.serviceCategory, points: request.points, issueDate: issueDate, expiryDate: expiryDate.getTime(), used: false, status: 'generated', createdAt: Date.now() };
 db.ref('loyalty/vouchers/' + voucher.id).set(voucher);
@@ -3070,7 +2899,7 @@ const statusBadge = `<span class="${badgeClass}">${icon} ${status}</span>`;
 const inactiveChip = inactive ? '<span class="status-inactive" style="margin-right:8px;">🚪 Inactive</span>' : '';
 const inactiveSince = inactive && e.statusChangedAt ? `<small style="margin-left:10px; color:var(--text-muted);">Inactive since ${new Date(e.statusChangedAt).toLocaleDateString()}</small>` : '';
 const statusBtn = inactive ? `<button class="btn btn-success btn-sm" onclick="openEmployeeStatusModal('${e.id}')">♻️ Mark Active</button>` : `<button class="btn btn-warning btn-sm" onclick="openEmployeeStatusModal('${e.id}')">🚪 Mark Inactive</button>`;
-return `<div class="item-row${inactive ? ' is-inactive' : ''}"><div class="item-info"><strong>${e.name}</strong><small>${e.employeeId} • ${e.department || 'N/A'}</small><div style="margin-top: 8px;">${inactiveChip}${statusBadge}${e.lastLogin ? `<small style="margin-left:10px; color:var(--text-muted);">Last Login: ${new Date(e.lastLogin).toLocaleDateString()}</small>` : ''}${inactiveSince}</div></div><div class="item-points">${e.points || 0} pts</div><div class="item-actions"><button class="btn btn-info btn-sm" onclick="viewEmployeeProfile('${e.id}')">👁️ View Profile</button><button class="btn btn-outline btn-sm" onclick="editEmployee('${e.id}')">✏️ Edit</button><button class="btn btn-outline btn-sm" onclick="openSetPasswordModal('${e.id}')">🔑 Sign-in Help</button>${statusBtn}<button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️ Delete</button></div></div>`;
+return `<div class="item-row${inactive ? ' is-inactive' : ''}"><div class="item-info"><strong>${e.name}</strong><small>${e.employeeId} • ${e.department || 'N/A'}</small><div style="margin-top: 8px;">${inactiveChip}${statusBadge}${e.lastLogin ? `<small style="margin-left:10px; color:var(--text-muted);">Last Login: ${new Date(e.lastLogin).toLocaleDateString()}</small>` : ''}${inactiveSince}</div></div><div class="item-points">${e.points || 0} pts</div><div class="item-actions"><button class="btn btn-info btn-sm" onclick="viewEmployeeProfile('${e.id}')">👁️ View Profile</button><button class="btn btn-outline btn-sm" onclick="editEmployee('${e.id}')">✏️ Edit</button>${statusBtn}<button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️ Delete</button></div></div>`;
 }).join('');
 }
 function openEmployeeStatusModal(employeeId) {
@@ -3098,19 +2927,9 @@ showAlert(newStatus === 'inactive' ? `${emp.name} marked inactive - moved to the
 });
 pendingStatusEmployeeId = null;
 }
-// ---- Admin: set a temporary password for one employee ----
-let pendingPasswordEmployeeId = null;
-let currentSignInEmployeeId = null;
-function openSetPasswordModal(employeeId) {
-currentSignInEmployeeId = employeeId;
-const emp = employees.find(e => e.id === employeeId);
-if(!emp) return showAlert('Employee not found', 'error');
-document.getElementById('employee-password-text').innerHTML = `<strong>${emp.name}</strong> (${emp.employeeId})<br><br>They log in with their Employee ID and their own password, the same way as before.`;
-document.getElementById('employee-password-modal').classList.add('active');
-}
 function showAddEmployeeModal() { document.getElementById('employee-modal-title').innerText = 'Add Employee Manually'; document.getElementById('employee-edit-id').value = ''; document.getElementById('employee-empid').value = ''; document.getElementById('employee-name').value = ''; document.getElementById('employee-dept').value = ''; document.getElementById('employee-points').value = '0'; document.getElementById('employee-modal').classList.add('active'); }
 function editEmployee(employeeId) { const employee = employees.find(e => e.id === employeeId); if(!employee) return showAlert('Employee not found', 'error'); document.getElementById('employee-modal-title').innerText = 'Edit Employee'; document.getElementById('employee-edit-id').value = employeeId; document.getElementById('employee-empid').value = employee.employeeId || ''; document.getElementById('employee-name').value = employee.name || ''; document.getElementById('employee-dept').value = employee.department || ''; document.getElementById('employee-points').value = employee.points || 0; document.getElementById('employee-modal').classList.add('active'); }
-async function saveEmployee() {
+function saveEmployee() {
 const editId = document.getElementById('employee-edit-id').value;
 const empId = document.getElementById('employee-empid').value.trim();
 const name = document.getElementById('employee-name').value.trim();
@@ -3120,19 +2939,11 @@ if(!empId || !name || !dept) return showAlert('Please fill required fields', 'er
 const duplicate = employees.find(e => e.employeeId === empId && e.id !== editId);
 if(duplicate) return showAlert('Employee ID already exists', 'error');
 const employee = {employeeId: empId, name: name, department: dept, points: points, updatedAt: Date.now()};
-if(editId) {
-const old = employees.find(e => e.id === editId);
-db.ref('loyalty/employees/' + editId).update(employee).then(() => {
-showAlert('Employee updated!', 'success'); closeModal('employee-modal');
-});
-} else {
-employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now();
+if(editId) { db.ref('loyalty/employees/' + editId).update(employee).then(() => { showAlert('Employee updated!', 'success'); closeModal('employee-modal'); }); }
+else {
+employee.points = points; employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now(); employee.password = btoa(empId);
 employee.accountStatus = 'Pending'; employee.employmentStatus = 'active';
-db.ref('loyalty/employees').push(employee).then(ref => {
-db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key).catch(() => {});
-showAlert('Employee added. They create their own sign-in from the Login page with Employee ID + password.', 'success');
-closeModal('employee-modal');
-}).catch(err => showAlert('Could not add the employee: ' + err.message, 'error'));
+db.ref('loyalty/employees').push(employee).then(() => { showAlert('Employee added! Default password is Employee ID.', 'success'); closeModal('employee-modal'); });
 }
 }
 function deleteEmployee(employeeId) { if(!confirm('Delete this employee?')) return; db.ref('loyalty/employees/' + employeeId).remove().then(() => showAlert('Employee deleted', 'success')); }
@@ -3140,28 +2951,20 @@ function downloadEmployeeTemplate() { const ws = XLSX.utils.aoa_to_sheet([['Empl
 function uploadEmployees(input) {
 const file = input.files[0]; if(!file) return;
 const reader = new FileReader();
-reader.onload = async function(e) {
+reader.onload = function(e) {
 const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, {type: 'array'}); const firstSheet = workbook.Sheets[workbook.SheetNames[0]]; const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
-let count = 0; let dupes = 0;
-const seen = {};
-employees.forEach(x => { seen[String(x.employeeId).trim()] = true; });
-const uploads = [];
+let count = 0;
 jsonData.slice(1).forEach(row => {
 if(row[0] && row[1] && row[2]) {
-const empId = String(row[0]).trim();
-if(seen[empId]) { dupes++; return; }
-seen[empId] = true;
-count++;
-const ref = db.ref('loyalty/employees').push();
-uploads.push(ref.set({
-employeeId: empId, name: String(row[1]).trim(), department: String(row[2]).trim(), points: parseInt(row[3]) || 0,
+db.ref('loyalty/employees').push({
+employeeId: row[0], name: row[1], department: row[2], points: parseInt(row[3]) || 0, password: btoa(row[4] || row[0]),
 totalEarned: 0, totalSpent: 0, createdAt: Date.now(),
 accountStatus: 'Pending', employmentStatus: 'active'
-}));
+});
+count++;
 }
 });
-Promise.all(uploads).then(() => { showAlert(`${count} employees uploaded${dupes ? ', ' + dupes + ' skipped as duplicates' : ''}. Each one creates their own sign-in with Employee ID + password.`, 'success'); input.value = ''; })
-.catch(err => showAlert('Upload failed: ' + err.message, 'error'));
+showAlert(`${count} employees uploaded!`, 'success'); input.value = '';
 };
 reader.readAsArrayBuffer(file);
 }
@@ -3618,7 +3421,6 @@ XLSX.writeFile(wb, fileName);
 showAlert('Excel report downloaded successfully!', 'success');
 }
 // ============ BACKUP & RESTORE FUNCTIONS ============
-// One-time conversion: legacy btoa(password) records -> salted SHA-256. Passwords themselves do not change.
 function downloadBackup() {
 const backupType = document.getElementById('backup-type').value;
 const backupMonth = document.getElementById('backup-month').value;
