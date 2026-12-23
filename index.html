@@ -694,7 +694,6 @@ th,td{padding:10px 12px;}
 <h2>👤 Employee Login</h2>
 <div class="form-group"><label>Employee ID</label><input type="text" id="login-empid" placeholder="Enter your Employee ID"></div>
 <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="Enter your password"></div>
-<div style="margin:-8px 0 16px;color:var(--text-muted);font-size:0.8rem;line-height:1.5;">First time signing in? Your password is ss followed by your Employee ID, with zeros added at the end until it is 6 characters (ID 1500 -&gt; ss1500, ID 67 -&gt; ss6700). You will set your own password after that.</div>
 <button class="btn btn-primary btn-full" onclick="employeeLogin()">Login</button>
 <div id="login-inactive-msg" style="display:none;margin-top:16px;background:var(--danger-light);border:1px solid #fca5a5;color:#991b1b;border-radius:var(--radius);padding:14px 16px;font-size:0.9rem;line-height:1.5;"></div>
 <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
@@ -727,23 +726,13 @@ th,td{padding:10px 12px;}
 <div class="login-box">
 <div class="card">
 <h2>🔑 Forgot Password?</h2>
-<p style="color:var(--text-muted);margin-bottom:16px;line-height:1.55;">Ask the admin to reset your password. The admin resets it from the Firebase console, then tells you the new password.</p>
-<div style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;line-height:1.5;margin-bottom:20px;">Give the admin your Employee ID. They will reset the password for your sign-in and share the new one with you.</div>
-<button class="btn btn-outline btn-full" onclick="showLogin()">← Back to Login</button>
-</div>
-</div>
-</div>
-<!-- FIRST SIGN-IN TAB -->
-<div id="tab-first-login" class="tab-content">
-<div class="login-box">
-<div class="card">
-<h2>👋 First Sign-In</h2>
-<p style="color:var(--text-muted);margin-bottom:20px;line-height:1.55;">This account still has its temporary password. Confirm your name and choose a password of your own.</p>
-<div class="form-group"><label>Your Full Name *</label><input type="text" id="first-name" placeholder="Type your full name"></div>
-<div class="form-group"><label>New Password *</label><input type="password" id="first-password" placeholder="Min 6 characters"></div>
-<div class="form-group"><label>Confirm New Password *</label><input type="password" id="first-confirm" placeholder="Re-enter password"></div>
-<button class="btn btn-primary btn-full" id="first-btn" onclick="submitFirstLogin()">Save and Continue</button>
-<div id="first-error" style="display:none;margin-top:16px;background:var(--danger-light);border:1px solid #fca5a5;color:#991b1b;border-radius:var(--radius);padding:12px 14px;font-size:0.9rem;line-height:1.5;"></div>
+<p style="color:var(--text-muted);margin-bottom:20px;line-height:1.55;">Enter your Employee ID and full name, then choose a new password. Nothing else on your profile changes.</p>
+<div class="form-group"><label>Employee ID *</label><input type="text" id="fp-empid" placeholder="Enter your Employee ID"></div>
+<div class="form-group"><label>Full Name *</label><input type="text" id="fp-name" placeholder="Type your name as HR has it"></div>
+<div class="form-group"><label>New Password *</label><input type="password" id="fp-password" placeholder="Min 6 characters"></div>
+<div class="form-group"><label>Confirm New Password *</label><input type="password" id="fp-confirm" placeholder="Re-enter password"></div>
+<button class="btn btn-primary btn-full" onclick="resetEmployeePassword()">Save New Password</button>
+<button class="btn btn-outline btn-full" onclick="showLogin()" style="margin-top:15px;">← Back to Login</button>
 </div>
 </div>
 </div>
@@ -1245,16 +1234,7 @@ th,td{padding:10px 12px;}
 <button class="btn btn-outline" onclick="document.getElementById('restore-file').value=''">Clear Selection</button>
 </div>
 </div>
-<div class="backup-section">
-<h3>👥 Employee Sign-In Accounts</h3>
-<p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">Two one-time steps after this update. <strong>1. Prepare</strong> gives every employee record its sign-in address and rebuilds the Employee ID lookup with normalised IDs. <strong>2. Create accounts</strong> makes the sign-in accounts, up to 100 per run (Firebase allows 100 new accounts per hour), so nobody has to sign up themselves. First password: ss followed by their Employee ID, like ss1001; they choose their own password the first time they log in. Both are safe to run again.</p>
-<div style="display:flex;gap:12px;flex-wrap:wrap;">
-<button class="btn btn-primary" onclick="prepareEmployeeSignIn(this)">🔐 Prepare Employee Sign-In</button>
-<button class="btn btn-success" onclick="createMissingAccounts(this)">👥 Create Accounts</button>
-</div>
-<div id="password-convert-result" style="display:none;margin-top:16px;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;line-height:1.6;"></div>
-</div>
-</div>
+
 </div>
 <!-- Modals -->
 <div id="activity-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;" id="activity-modal-title">Add Activity</h2><input type="hidden" id="activity-edit-id"><div class="form-group"><label>Activity Name *</label><input type="text" id="activity-name"></div><div class="form-group"><label>Category</label><input type="text" id="activity-category"></div><div class="form-group"><label>Points *</label><input type="number" id="activity-points" min="0"></div><div class="form-group"><label>Description</label><textarea id="activity-desc"></textarea></div><div class="form-group"><label>Image URL</label><input type="text" id="activity-image"></div><div class="form-group"><label>Expiry Type</label><select id="activity-expiry-type" onchange="toggleExpiryDate()"><option value="never">Never</option><option value="date">Specific Date</option></select></div><div class="form-group" id="activity-expiry-date-group" style="display:none;"><label>Expiry Date</label><input type="date" id="activity-expiry-date"></div><button class="btn btn-success btn-full" onclick="saveActivity()">💾 Save Activity</button><button class="btn btn-outline btn-full" onclick="closeModal('activity-modal')" style="margin-top:10px;">Cancel</button></div></div>
@@ -1283,7 +1263,7 @@ th,td{padding:10px 12px;}
 </div>
 <button class="btn btn-success btn-full" onclick="saveService()">💾 Save Service</button><button class="btn btn-outline btn-full" onclick="closeModal('service-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="employee-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;" id="employee-modal-title">Add Employee</h2><input type="hidden" id="employee-edit-id"><div class="form-group"><label>Employee ID *</label><input type="text" id="employee-empid"></div><div class="form-group"><label>Full Name *</label><input type="text" id="employee-name"></div><div class="form-group"><label>Department *</label><input type="text" id="employee-dept"></div><div class="form-group"><label>Available Reward Points *</label><input type="number" id="employee-points" min="0" value="0"></div><button class="btn btn-success btn-full" onclick="saveEmployee()">💾 Save Employee</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-modal')" style="margin-top:10px;">Cancel</button></div></div>
-<div id="employee-password-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;">🔑 Employee Sign-In</h2><p id="employee-password-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;line-height:1.5;">This employee sets their own password the first time they log in. If they forget it, delete their account in Firebase Authentication and ask them to use Sign Up on the login page with their Employee ID and name - they will choose a fresh password.</div><button class="btn btn-outline btn-full" onclick="closeModal('employee-password-modal')">Close</button></div></div>
+<div id="employee-password-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;">🔑 Employee Sign-In</h2><p id="employee-password-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;line-height:1.5;">This employee sets their own password with Sign Up, and can change it any time with Forgot Password on the login page. Nothing here can set a password for them.</div><button class="btn btn-outline btn-full" onclick="closeModal('employee-password-modal')">Close</button></div></div>
 <div id="employee-status-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:14px;" id="employee-status-title">Mark Employee Inactive</h2><p id="employee-status-text" style="color:var(--text-muted);margin-bottom:16px;"></p><div id="employee-status-note" style="background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;color:var(--text);font-size:0.9rem;margin-bottom:20px;"></div><button class="btn btn-warning btn-full" id="employee-status-confirm" onclick="confirmEmployeeStatusChange()">🚪 Mark Inactive</button><button class="btn btn-outline btn-full" onclick="closeModal('employee-status-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="redeem-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Redeem Service</h2><div id="redeem-details"></div><button class="btn btn-warning btn-full" onclick="confirmRedeem()">🎟️ Request Voucher</button><button class="btn btn-outline btn-full" onclick="closeRedeemModal()" style="margin-top:10px;">Cancel</button></div></div>
 <div id="ticket-modal" class="modal"><div class="modal-content" style="max-width:720px;"><h2 style="color:var(--brand);margin-bottom:15px;">🎟️ Service Voucher</h2><div id="voucher-content"></div><button class="btn btn-primary btn-full" onclick="downloadVoucherPDF()">📥 Download PDF</button><button class="btn btn-outline btn-full" onclick="closeModal('ticket-modal')" style="margin-top:10px;">Close</button></div></div>
@@ -1604,110 +1584,23 @@ db.ref('loyalty/branding').on('value', snap => { branding = snap.val() || {}; ap
 auth.onAuthStateChanged(user => { handleAuthState(user).catch(err => { console.error(err); showAlert('Could not load your account: ' + err.message, 'error'); }); });
 }
 let activeListeners = [];
-let signupInProgress = false;
 function track(ref, event, cb) { ref.on(event, cb); activeListeners.push([ref, event, cb]); }
 function detachListeners() { activeListeners.forEach(l => l[0].off(l[1], l[2])); activeListeners = []; }
 function resetCollections() { employees = []; activities = []; services = []; vouchers = []; transactions = []; rewardRequests = []; employeeActivities = []; }
-let firstLoginPending = null;
-function showFirstLogin(key, rec) {
-firstLoginPending = {key: key, rec: rec};
-document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-document.getElementById('tab-first-login').classList.add('active');
-['first-name','first-password','first-confirm'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
-const err = document.getElementById('first-error'); if(err) err.style.display = 'none';
-updateNavVisibility();
-}
-async function submitFirstLogin() {
-if(!firstLoginPending) return;
-const typed = document.getElementById('first-name').value.trim();
-const pw = document.getElementById('first-password').value;
-const cf = document.getElementById('first-confirm').value;
-const err = document.getElementById('first-error');
-const fail = m => { if(err) { err.innerText = m; err.style.display = 'block'; } };
-if(!typed) return fail('Please type your full name.');
-if(!namesMatch(typed, firstLoginPending.rec.name)) return fail('That name does not match the name on this employee record. Type your full name as HR has it.');
-if(!pw || pw.length < 6) return fail('Password must be at least 6 characters.');
-if(pw !== cf) return fail('Passwords do not match.');
-const btn = document.getElementById('first-btn');
-if(btn) { btn.disabled = true; btn.innerText = 'Saving...'; }
-try {
-await auth.currentUser.updatePassword(pw);
-await db.ref('loyalty/employees/' + firstLoginPending.key + '/mustChangePassword').set(false);
-firstLoginPending = null;
-showAlert('Password saved. Welcome!', 'success');
-await handleAuthState(auth.currentUser);
-} catch(e) {
-const code = (e && e.code) || '';
-if(code === 'auth/requires-recent-login') fail('For security, log out and log in again with the temporary password, then set your new password.');
-else fail('Could not save the password: ' + ((e && (e.message || e.code)) || 'unknown error'));
-} finally {
-if(btn) { btn.disabled = false; btn.innerText = 'Save and Continue'; }
-}
-}
 async function handleAuthState(user) {
-if(signupInProgress) return;
+if(!user) {
+if(isAdmin) { isAdmin = false; detachListeners(); resetCollections(); showLogin(); }
+return;
+}
+if(!isAdminEmail(user.email)) { return; }
 detachListeners();
-resetCollections();
-if(!user) { currentUser = null; isAdmin = false; firstLoginPending = null; showLogin(); return; }
-if(isAdminEmail(user.email)) {
 isAdmin = true; currentUser = null;
 loadAdminData();
 updateNavVisibility();
 switchTab('dashboard', document.getElementById('nav-dashboard'));
-return;
-}
-const idx = await db.ref('loyalty/employeeAuthIndex/' + user.uid).once('value');
-const key = idx.val();
-if(!key) { await auth.signOut(); showAlert('This sign-in is not linked to an employee profile yet. Please use Sign Up with your Employee ID.', 'error'); return; }
-const snap = await db.ref('loyalty/employees/' + key).once('value');
-const rec = snap.val();
-if(!rec) { await auth.signOut(); showAlert('Your employee profile could not be found. Please contact the admin.', 'error'); return; }
-if(isEmployeeInactive(rec)) { await auth.signOut(); showInactiveMessage(); return; }
-if(rec.mustChangePassword) { currentUser = {id: key, ...rec}; isAdmin = false; showFirstLogin(key, rec); return; }
-currentUser = {id: key, ...rec};
-isAdmin = false;
-loadEmployeeData(key, rec.employeeId);
-db.ref('loyalty/employees/' + key + '/lastLogin').set(Date.now()).catch(() => {});
-updateNavVisibility();
-switchTab('points', document.getElementById('nav-points'));
 }
 function loadEmployeeData(key, empId) {
-track(db.ref('loyalty/employees/' + key), 'value', snap => {
-const v = snap.val();
-if(!v) return;
-employees = [{id: key, ...v}];
-currentUser = {id: key, ...v};
-updateWalletDisplays();
-});
-track(db.ref('loyalty/activities'), 'value', snap => {
-const data = snap.val();
-activities = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
-renderEmployeeActivities(); renderEmployeeActivityHistory();
-});
-track(db.ref('loyalty/services'), 'value', snap => {
-const data = snap.val();
-services = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
-renderAllServices(); renderAvailableServices();
-});
-track(db.ref('loyalty/vouchers').orderByChild('employeeId').equalTo(empId), 'value', snap => {
-const data = snap.val();
-vouchers = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
-});
-track(db.ref('loyalty/transactions').orderByChild('employeeId').equalTo(empId), 'value', snap => {
-const data = snap.val();
-transactions = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
-renderEmployeeActivityHistory(); renderEmployeeTransactions(); updateWalletDisplays();
-});
-track(db.ref('loyalty/rewardRequests').orderByChild('employeeId').equalTo(empId), 'value', snap => {
-const data = snap.val();
-rewardRequests = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
-renderMyRequests();
-});
-track(db.ref('loyalty/employeeActivities').orderByChild('employeeId').equalTo(empId), 'value', snap => {
-const data = snap.val();
-employeeActivities = data ? Object.entries(data).map(([id, val]) => ({id, ...val})) : [];
-renderEmployeeActivityHistory();
-});
+loadAdminData();
 }
 function loadAdminData() {
 db.ref('loyalty/employees').on('value', snap => {
@@ -1824,7 +1717,6 @@ function updateNavVisibility() {
 const isLoggedIn = currentUser !== null;
 const isAdminMode = isAdmin;
 ['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
-if(firstLoginPending) return;
 if(isAdminMode) {
 ['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
 document.getElementById('nav-login').classList.remove('hidden');
@@ -1873,18 +1765,31 @@ const password = document.getElementById('login-password').value;
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
 const inactiveMsg = document.getElementById('login-inactive-msg');
 if(inactiveMsg) inactiveMsg.style.display = 'none';
-const email = employeeAuthEmail(empId);
-if(!email) return showAlert('Please enter a valid Employee ID', 'error');
-auth.signInWithEmailAndPassword(email, password).catch(err => {
-const code = (err && err.code) || '';
-let msg = 'Invalid Employee ID or Password';
-if(code === 'auth/too-many-requests') msg = 'Too many attempts. Please wait a few minutes and try again.';
-else if(code === 'auth/user-not-found') msg = 'This Employee ID has no account yet. Please use Sign Up to create your password.';
-else if(code === 'auth/network-request-failed') msg = 'Network problem. Please check your internet and try again.';
-else if(code === 'auth/operation-not-allowed') msg = 'Email/password sign-in is not switched on in Firebase Authentication.';
-else if(code === 'auth/invalid-email') msg = 'This Employee ID cannot be used to sign in. Please contact the admin.';
+db.ref('loyalty/employees').once('value', async snap => {
+const target = normId(empId);
+let found = null, key = null;
+const rows = [];
+snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
+for(const r of rows) { if(normId(r.data.employeeId) === target) { key = r.id; found = r.data; break; } }
+if(!found) return showAlert('Invalid Employee ID or Password', 'error');
+if(!found.password) return showAlert('This Employee ID has no password yet. Please use Sign Up to create one.', 'error');
+let ok = false;
+try { ok = await verifyPassword(found.password, password); } catch(err) { return showAlert('Could not check the password: ' + err.message, 'error'); }
+if(!ok) return showAlert('Invalid Employee ID or Password', 'error');
+if(isEmployeeInactive(found)) {
+if(inactiveMsg) {
+inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
+inactiveMsg.style.display = 'block';
+}
 document.getElementById('login-password').value = '';
-showAlert(msg, 'error');
+return;
+}
+currentUser = {id: key, ...found};
+isAdmin = false;
+db.ref('loyalty/employees/' + key + '/lastLogin').set(Date.now()).catch(() => {});
+loadEmployeeData(key, found.employeeId);
+updateNavVisibility();
+switchTab('points', document.getElementById('nav-points'));
 });
 }
 function showSignupSuggestions(query) { }
@@ -1902,46 +1807,62 @@ if(!empId || !name) return showAlert('Please enter your Employee ID and full nam
 if(!password) return showAlert('Please enter a password', 'error');
 if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
 if(password !== confirm) return showAlert('Passwords do not match', 'error');
-const email = employeeAuthEmail(empId);
-if(!email) return showAlert('Please enter a valid Employee ID', 'error');
 const btn = document.getElementById('signup-btn');
 if(btn) { btn.disabled = true; btn.innerText = 'Creating account...'; }
-signupInProgress = true;
 try {
-let user = null;
-try { user = (await auth.createUserWithEmailAndPassword(email, password)).user; }
-catch(err) {
-if(err.code === 'auth/email-already-in-use') {
-try { user = (await auth.signInWithEmailAndPassword(email, password)).user; }
-catch(e2) { throw new Error('An account already exists for this Employee ID. Log in with your existing password, or ask the admin to reset it in the Firebase console.'); }
-} else if(err.code === 'auth/operation-not-allowed') { throw new Error('Email/password sign-in is not switched on in Firebase Authentication yet.'); }
-else throw new Error(err.message);
-}
-const uid = user.uid;
-const existingKey = (await db.ref('loyalty/employeeIdIndex/' + normId(empId)).once('value')).val();
-if(existingKey) {
-const claimed = (await db.ref('loyalty/employees/' + existingKey + '/authUid').once('value')).val();
-const recName = (await db.ref('loyalty/employees/' + existingKey + '/name').once('value')).val() || '';
-if(claimed && claimed !== uid) throw new Error('This Employee ID is already linked to another account. Please contact the admin.');
-if(recName && recName.trim().toLowerCase() !== name.trim().toLowerCase()) throw new Error('The name does not match the employee record for this Employee ID. Please type your name exactly as HR has it.');
-await db.ref('loyalty/employees/' + existingKey).update({authUid: uid, authEmail: email, accountStatus: 'Account Created', lastLogin: Date.now()});
-await db.ref('loyalty/employeeAuthIndex/' + uid).set(existingKey);
+const hashed = await hashPassword(password);
+const target = normId(empId);
+const snap = await db.ref('loyalty/employees').once('value');
+let key = null, rec = null;
+snap.forEach(child => { const d = child.val() || {}; if(normId(d.employeeId) === target) { key = child.key; rec = d; } });
+if(key) {
+if(rec.password) throw new Error('This Employee ID already has an account. Use Forgot Password if you cannot log in.');
+if(isEmployeeInactive(rec)) throw new Error('This employee is inactive and cannot sign in. Please contact HR.');
+if(!namesMatch(name, rec.name)) throw new Error('The name does not match the employee record for this Employee ID. Please type your name exactly as HR has it.');
+await db.ref('loyalty/employees/' + key).update({password: hashed, accountStatus: 'Account Created', claimedAt: Date.now(), lastLogin: Date.now()});
+currentUser = {id: key, ...rec, password: hashed, accountStatus: 'Account Created'};
 } else {
 const ref = db.ref('loyalty/employees').push();
-await ref.set({employeeId: empId, name: name, department: dept, points: 0, totalEarned: 0, totalSpent: 0, createdAt: Date.now(), accountStatus: 'Account Created', employmentStatus: 'active', selfRegistered: true, authUid: uid, authEmail: email, lastLogin: Date.now()});
-await db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key);
-await db.ref('loyalty/employeeAuthIndex/' + uid).set(ref.key);
+const rec2 = {employeeId: empId, name: name, department: dept, points: 0, totalEarned: 0, totalSpent: 0, createdAt: Date.now(), accountStatus: 'Account Created', employmentStatus: 'active', selfRegistered: true, claimedAt: Date.now(), password: hashed, lastLogin: Date.now()};
+await ref.set(rec2);
+currentUser = {id: ref.key, ...rec2};
 }
-signupInProgress = false;
+isAdmin = false;
 clearSignupForm();
 showAlert('Account created. You are signed in.', 'success');
-await handleAuthState(auth.currentUser);
+loadEmployeeData(currentUser.id, currentUser.employeeId);
+updateNavVisibility();
+switchTab('points', document.getElementById('nav-points'));
 } catch(err) {
-signupInProgress = false;
-try { if(auth.currentUser) { const linked = (await db.ref('loyalty/employeeAuthIndex/' + auth.currentUser.uid).once('value')).val(); if(!linked) await auth.signOut(); } } catch(e) {}
 showAlert('Could not create the account: ' + err.message, 'error');
 } finally {
 if(btn) { btn.disabled = false; btn.innerText = 'Create Account'; }
+}
+}
+async function resetEmployeePassword() {
+const empId = document.getElementById('fp-empid').value.trim();
+const name = document.getElementById('fp-name').value.trim();
+const password = document.getElementById('fp-password').value;
+const confirm = document.getElementById('fp-confirm').value;
+if(!empId || !name) return showAlert('Please enter your Employee ID and full name', 'error');
+if(!password) return showAlert('Please enter a new password', 'error');
+if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
+if(password !== confirm) return showAlert('Passwords do not match', 'error');
+try {
+const hashed = await hashPassword(password);
+const target = normId(empId);
+const snap = await db.ref('loyalty/employees').once('value');
+let key = null, rec = null;
+snap.forEach(child => { const d = child.val() || {}; if(normId(d.employeeId) === target) { key = child.key; rec = d; } });
+if(!key) throw new Error('No employee record was found for that Employee ID.');
+if(isEmployeeInactive(rec)) throw new Error('This employee is inactive and cannot sign in. Please contact HR.');
+if(!namesMatch(name, rec.name)) throw new Error('The name does not match the employee record for this Employee ID.');
+await db.ref('loyalty/employees/' + key).update({password: hashed, accountStatus: 'Account Created'});
+showAlert('Password changed. Please log in with your new password.', 'success');
+['fp-empid','fp-name','fp-password','fp-confirm'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+showLogin();
+} catch(err) {
+showAlert('Could not change the password: ' + err.message, 'error');
 }
 }
 // Password resets are admin-only now: see openSetPasswordModal() in the Manage Employees section.
@@ -3020,14 +2941,14 @@ pendingStatusEmployeeId = null;
 }
 // ---- Admin: set a temporary password for one employee ----
 let pendingPasswordEmployeeId = null;
+let currentSignInEmployeeId = null;
 function openSetPasswordModal(employeeId) {
+currentSignInEmployeeId = employeeId;
 const emp = employees.find(e => e.id === employeeId);
 if(!emp) return showAlert('Employee not found', 'error');
-const email = emp.authEmail || employeeAuthEmail(emp.employeeId);
-document.getElementById('employee-password-text').innerHTML = `<strong>${emp.name}</strong> (${emp.employeeId})<br><br>Sign-in address:<br><code style="display:inline-block;margin-top:8px;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:0.95rem;">${email}</code>`;
+document.getElementById('employee-password-text').innerHTML = `<strong>${emp.name}</strong> (${emp.employeeId})<br><br>They log in with their Employee ID and their own password, the same way as before.`;
 document.getElementById('employee-password-modal').classList.add('active');
 }
-
 function showAddEmployeeModal() { document.getElementById('employee-modal-title').innerText = 'Add Employee Manually'; document.getElementById('employee-edit-id').value = ''; document.getElementById('employee-empid').value = ''; document.getElementById('employee-name').value = ''; document.getElementById('employee-dept').value = ''; document.getElementById('employee-points').value = '0'; document.getElementById('employee-modal').classList.add('active'); }
 function editEmployee(employeeId) { const employee = employees.find(e => e.id === employeeId); if(!employee) return showAlert('Employee not found', 'error'); document.getElementById('employee-modal-title').innerText = 'Edit Employee'; document.getElementById('employee-edit-id').value = employeeId; document.getElementById('employee-empid').value = employee.employeeId || ''; document.getElementById('employee-name').value = employee.name || ''; document.getElementById('employee-dept').value = employee.department || ''; document.getElementById('employee-points').value = employee.points || 0; document.getElementById('employee-modal').classList.add('active'); }
 async function saveEmployee() {
@@ -3043,13 +2964,11 @@ const employee = {employeeId: empId, name: name, department: dept, points: point
 if(editId) {
 const old = employees.find(e => e.id === editId);
 db.ref('loyalty/employees/' + editId).update(employee).then(() => {
-if(old && old.employeeId !== empId) { db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(editId).catch(() => {}); db.ref('loyalty/employeeIdIndex/' + normId(old.employeeId)).remove().catch(() => {}); db.ref('loyalty/employees/' + editId + '/authEmail').set(employeeAuthEmail(empId)).catch(() => {}); }
 showAlert('Employee updated!', 'success'); closeModal('employee-modal');
 });
 } else {
 employee.totalEarned = 0; employee.totalSpent = 0; employee.createdAt = Date.now();
 employee.accountStatus = 'Pending'; employee.employmentStatus = 'active';
-employee.authEmail = employeeAuthEmail(empId); employee.authUid = '';
 db.ref('loyalty/employees').push(employee).then(ref => {
 db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key).catch(() => {});
 showAlert('Employee added. They create their own sign-in from the Login page with Employee ID + password.', 'success');
@@ -3078,8 +2997,8 @@ const ref = db.ref('loyalty/employees').push();
 uploads.push(ref.set({
 employeeId: empId, name: String(row[1]).trim(), department: String(row[2]).trim(), points: parseInt(row[3]) || 0,
 totalEarned: 0, totalSpent: 0, createdAt: Date.now(),
-accountStatus: 'Pending', employmentStatus: 'active', authUid: '', authEmail: employeeAuthEmail(empId)
-}).then(() => db.ref('loyalty/employeeIdIndex/' + normId(empId)).set(ref.key)));
+accountStatus: 'Pending', employmentStatus: 'active'
+}));
 }
 });
 Promise.all(uploads).then(() => { showAlert(`${count} employees uploaded${dupes ? ', ' + dupes + ' skipped as duplicates' : ''}. Each one creates their own sign-in with Employee ID + password.`, 'success'); input.value = ''; })
@@ -3541,75 +3460,6 @@ showAlert('Excel report downloaded successfully!', 'success');
 }
 // ============ BACKUP & RESTORE FUNCTIONS ============
 // One-time conversion: legacy btoa(password) records -> salted SHA-256. Passwords themselves do not change.
-async function prepareEmployeeSignIn(btn) {
-if(!isAdmin) return showAlert('Please log in as admin first.', 'error');
-if(!confirm('Prepare sign-in for every employee?\n\nThis adds a sign-in address to each record, rebuilds the Employee ID lookup with normalised IDs (spaces removed, leading zeros dropped), and removes the old saved passwords. Points, history and everything else stay exactly as they are.')) return;
-const resultBox = document.getElementById('password-convert-result');
-if(btn) { btn.disabled = true; btn.innerText = 'Preparing...'; }
-try {
-const snap = await db.ref('loyalty/employees').once('value');
-const updates = {}; let done = 0; const seen = {}; const problems = [];
-snap.forEach(child => {
-const rec = child.val() || {};
-const raw = String(rec.employeeId == null ? '' : rec.employeeId).trim();
-const id = normId(raw);
-const email = employeeAuthEmail(raw);
-if(!raw || !id || !email) { problems.push((rec.name || child.key) + ': no Employee ID'); return; }
-if(seen[id]) { problems.push((rec.name || child.key) + ': same Employee ID as ' + seen[id]); return; }
-seen[id] = rec.name || raw;
-updates['loyalty/employees/' + child.key + '/authEmail'] = email;
-updates['loyalty/employees/' + child.key + '/password'] = null;
-if(!rec.authUid) updates['loyalty/employees/' + child.key + '/authUid'] = '';
-updates['loyalty/employeeIdIndex/' + id] = child.key;
-if(raw !== id) updates['loyalty/employeeIdIndex/' + raw] = null;
-done++;
-});
-await db.ref().update(updates);
-resultBox.innerHTML = `<strong>Sign-in prepared for ${done} employee(s).</strong><br>The Employee ID lookup now uses normalised IDs: spaces removed and leading zeros dropped, so 01001 and 1001 both sign in as e1001@${EMPLOYEE_EMAIL_DOMAIN}.<br>${problems.length ? 'Needs your attention:<br>' + problems.join('<br>') : 'No duplicate or missing Employee IDs found.'}`;
-resultBox.style.display = 'block';
-} catch(err) { showAlert('Could not prepare sign-in: ' + err.message, 'error'); }
-finally { if(btn) { btn.disabled = false; btn.innerText = '🔐 Prepare Employee Sign-In'; } }
-}
-async function createMissingAccounts(btn) {
-if(!isAdmin) return showAlert('Please log in as admin first.', 'error');
-const pending = employees.filter(e => String(e.employeeId == null ? '' : e.employeeId).trim() && !e.authUid);
-if(!pending.length) return showAlert('Every employee already has an account.', 'info');
-if(!confirm(`Create sign-in accounts for ${pending.length} employee(s) who have none?\n\nUp to 100 are created in one run. Each first password is ss followed by their Employee ID, like ss1001, and they choose their own password the first time they log in.`)) return;
-const resultBox = document.getElementById('password-convert-result');
-const API_KEY = firebaseConfig.apiKey;
-let created = 0, skipped = 0; const errors = [];
-if(btn) { btn.disabled = true; btn.innerText = 'Creating accounts...'; }
-const batch = pending.slice(0, 100);
-for(const emp of batch) {
-const id = normId(emp.employeeId);
-const email = employeeAuthEmail(emp.employeeId);
-if(!id) { errors.push((emp.name || emp.employeeId) + ': no usable Employee ID'); skipped++; continue; }
-try {
-const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + encodeURIComponent(API_KEY), {
-method: 'POST', headers: {'Content-Type': 'application/json'},
-body: JSON.stringify({email: email, password: initialPassword(emp.employeeId), returnSecureToken: true})
-});
-const data = await res.json().catch(() => ({}));
-if(!res.ok) {
-const code = (data && data.error && data.error.message) || ('HTTP ' + res.status);
-errors.push((emp.name || emp.employeeId) + ' (first password ' + initialPassword(emp.employeeId) + '): ' + code);
-skipped++;
-continue;
-}
-const uid = data.localId;
-await db.ref('loyalty/employees/' + emp.id).update({authUid: uid, authEmail: email, mustChangePassword: true, accountStatus: 'Account Created'});
-await db.ref('loyalty/employeeAuthIndex/' + uid).set(emp.id);
-created++;
-} catch(err) {
-errors.push((emp.name || emp.employeeId) + ' (first password ' + initialPassword(emp.employeeId) + '): ' + err.message);
-skipped++;
-}
-}
-const left = pending.length - created;
-resultBox.innerHTML = `<strong>${created} created, ${left} left, run again in an hour.</strong><br>First password for everyone: ss followed by their Employee ID, like ss1001. They choose their own password the first time they log in.${skipped ? '<br><br>' + skipped + ' could not be created (first password in brackets):<br>' + errors.slice(0, 20).join('<br>') : ''}`;
-resultBox.style.display = 'block';
-if(btn) { btn.disabled = false; btn.innerText = '👥 Create Accounts'; }
-}
 function downloadBackup() {
 const backupType = document.getElementById('backup-type').value;
 const backupMonth = document.getElementById('backup-month').value;
