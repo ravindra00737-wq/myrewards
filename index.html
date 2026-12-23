@@ -1768,6 +1768,25 @@ const inactiveMsg = document.getElementById('login-inactive-msg');
 if(inactiveMsg) inactiveMsg.style.display = 'none';
 runEmployeeLogin(empIdRaw, empId, password);
 }
+async function fetchEmployeeRows() {
+try {
+const url = (firebaseConfig.databaseURL || 'https://hostloyaltyprogram-default-rtdb.firebaseio.com') + '/loyalty/employees.json';
+const res = await fetch(url, {cache: 'no-store'});
+if(res.ok) {
+const json = await res.json();
+if(json && typeof json === 'object') {
+const rows = Object.keys(json).map(k => ({id: k, data: json[k] || {}}));
+if(rows.length) return {rows: rows, source: 'rest'};
+}
+}
+} catch(e) {}
+try {
+const snap = await db.ref('loyalty/employees').once('value');
+return {rows: collectEmployeeRows(snap), source: 'sdk'};
+} catch(e) {
+return {rows: [], source: 'none'};
+}
+}
 function collectEmployeeRows(snap) {
 const rows = [];
 if(snap) snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
@@ -1775,15 +1794,10 @@ return rows;
 }
 async function runEmployeeLogin(empIdRaw, empId, password) {
 const target = normId(empId);
-let snap = null;
-try { snap = await db.ref('loyalty/employees').once('value'); }
-catch(err) { return showAlert('Could not read the employee list: ' + ((err && (err.message || err.code)) || err) + ' [diagnostic]', 'error'); }
-let rows = collectEmployeeRows(snap);
-if(!rows.length) {
-await new Promise(r => setTimeout(r, 900));
-try { snap = await db.ref('loyalty/employees').once('value'); } catch(err) {}
-rows = collectEmployeeRows(snap);
-}
+const read = await fetchEmployeeRows();
+const rows = read.rows;
+const readSource = read.source;
+if(!rows.length) return showAlert('Could not read the employee list. Please check your connection and try again. [diagnostic: source ' + readSource + ']', 'error');
 const firstIds = rows.slice(0, 3).map(r => String(r.data.employeeId)).join(', ') || 'none';
 const matches = rows.filter(r => normId(r.data.employeeId) === target);
 let restInfo = 'rest: n/a';
@@ -1795,7 +1809,7 @@ const cnt = (j && typeof j === 'object') ? Object.keys(j).length : 'n/a';
 restInfo = 'rest: ' + r.status + '/' + cnt;
 } catch(e) { restInfo = 'rest: failed (' + ((e && e.message) || e) + ')'; }
 restInfo += ', online: ' + (navigator.onLine ? 'yes' : 'no');
-const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, rows: ${rows.length}, db: ${db.ref().toString()}, ids: ${firstIds}, ${restInfo}, password on record: `;
+const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, rows: ${rows.length}, source: ${readSource}, ids: ${firstIds}, ${restInfo}, password on record: `;
 if(!matches.length) return showAlert('Invalid Employee ID or Password.' + diag + 'no) [diagnostic]', 'error');
 let hasAnyPassword = false;
 let found = null, key = null;
@@ -1843,9 +1857,10 @@ if(btn) { btn.disabled = true; btn.innerText = 'Creating account...'; }
 try {
 const hashed = await hashPassword(password);
 const target = normId(empId);
-const snap = await db.ref('loyalty/employees').once('value');
+const read = await fetchEmployeeRows();
+if(!read.rows.length) throw new Error('Could not read the employee list. Please check your connection and try again.');
 let key = null, rec = null;
-snap.forEach(child => { const d = child.val() || {}; if(normId(d.employeeId) === target) { key = child.key; rec = d; } });
+read.rows.forEach(r => { if(normId(r.data.employeeId) === target) { key = r.id; rec = r.data; } });
 if(key) {
 if(rec.password) throw new Error('This Employee ID already has an account. Use Forgot Password if you cannot log in.');
 if(isEmployeeInactive(rec)) throw new Error('This employee is inactive and cannot sign in. Please contact HR.');
@@ -1882,9 +1897,10 @@ if(password !== confirm) return showAlert('Passwords do not match', 'error');
 try {
 const hashed = await hashPassword(password);
 const target = normId(empId);
-const snap = await db.ref('loyalty/employees').once('value');
+const read = await fetchEmployeeRows();
+if(!read.rows.length) throw new Error('Could not read the employee list. Please check your connection and try again.');
 let key = null, rec = null;
-snap.forEach(child => { const d = child.val() || {}; if(normId(d.employeeId) === target) { key = child.key; rec = d; } });
+read.rows.forEach(r => { if(normId(r.data.employeeId) === target) { key = r.id; rec = r.data; } });
 if(!key) throw new Error('No employee record was found for that Employee ID.');
 if(isEmployeeInactive(rec)) throw new Error('This employee is inactive and cannot sign in. Please contact HR.');
 if(!namesMatch(name, rec.name)) throw new Error('The name does not match the employee record for this Employee ID.');
