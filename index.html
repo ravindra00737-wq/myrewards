@@ -1234,7 +1234,7 @@ th,td{padding:10px 12px;}
 <button class="btn btn-outline" onclick="document.getElementById('restore-file').value=''">Clear Selection</button>
 </div>
 </div>
-
+</div>
 </div>
 <!-- Modals -->
 <div id="activity-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;" id="activity-modal-title">Add Activity</h2><input type="hidden" id="activity-edit-id"><div class="form-group"><label>Activity Name *</label><input type="text" id="activity-name"></div><div class="form-group"><label>Category</label><input type="text" id="activity-category"></div><div class="form-group"><label>Points *</label><input type="number" id="activity-points" min="0"></div><div class="form-group"><label>Description</label><textarea id="activity-desc"></textarea></div><div class="form-group"><label>Image URL</label><input type="text" id="activity-image"></div><div class="form-group"><label>Expiry Type</label><select id="activity-expiry-type" onchange="toggleExpiryDate()"><option value="never">Never</option><option value="date">Specific Date</option></select></div><div class="form-group" id="activity-expiry-date-group" style="display:none;"><label>Expiry Date</label><input type="date" id="activity-expiry-date"></div><button class="btn btn-success btn-full" onclick="saveActivity()">💾 Save Activity</button><button class="btn btn-outline btn-full" onclick="closeModal('activity-modal')" style="margin-top:10px;">Cancel</button></div></div>
@@ -1770,12 +1770,17 @@ const target = normId(empId);
 let found = null, key = null;
 const rows = [];
 snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
-for(const r of rows) { if(normId(r.data.employeeId) === target) { key = r.id; found = r.data; break; } }
-if(!found) return showAlert('Invalid Employee ID or Password', 'error');
-if(!found.password) return showAlert('This Employee ID has no password yet. Please use Sign Up to create one.', 'error');
-let ok = false;
-try { ok = await verifyPassword(found.password, password); } catch(err) { return showAlert('Could not check the password: ' + err.message, 'error'); }
-if(!ok) return showAlert('Invalid Employee ID or Password', 'error');
+const matches = rows.filter(r => normId(r.data.employeeId) === target);
+if(!matches.length) return showAlert('Invalid Employee ID or Password', 'error');
+let hasAnyPassword = false;
+try {
+for(const m of matches) {
+if(!m.data.password) continue;
+hasAnyPassword = true;
+if(await verifyPassword(m.data.password, password)) { key = m.id; found = m.data; break; }
+}
+} catch(err) { return showAlert('Could not check the password: ' + err.message, 'error'); }
+if(!found) return showAlert(hasAnyPassword ? 'Invalid Employee ID or Password' : 'This Employee ID has no password yet. Please use Sign Up to create one.', 'error');
 if(isEmployeeInactive(found)) {
 if(inactiveMsg) {
 inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
