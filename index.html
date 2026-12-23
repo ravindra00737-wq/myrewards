@@ -1760,8 +1760,9 @@ try { return stored === btoa(password); } catch(e) { return false; }
 }
 // ============ AUTH ============
 function employeeLogin() {
-const empId = document.getElementById('login-empid').value.trim();
-const password = document.getElementById('login-password').value;
+const empIdRaw = document.getElementById('login-empid').value;
+const empId = empIdRaw.trim();
+const password = document.getElementById('login-password').value.trim();
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
 const inactiveMsg = document.getElementById('login-inactive-msg');
 if(inactiveMsg) inactiveMsg.style.display = 'none';
@@ -1771,7 +1772,8 @@ let found = null, key = null;
 const rows = [];
 snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
 const matches = rows.filter(r => normId(r.data.employeeId) === target);
-if(!matches.length) return showAlert('Invalid Employee ID or Password', 'error');
+const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, password on record: `;
+if(!matches.length) return showAlert('Invalid Employee ID or Password.' + diag + 'no) [diagnostic]', 'error');
 let hasAnyPassword = false;
 try {
 for(const m of matches) {
@@ -1780,7 +1782,7 @@ hasAnyPassword = true;
 if(await verifyPassword(m.data.password, password)) { key = m.id; found = m.data; break; }
 }
 } catch(err) { return showAlert('Could not check the password: ' + err.message, 'error'); }
-if(!found) return showAlert(hasAnyPassword ? 'Invalid Employee ID or Password' : 'This Employee ID has no password yet. Please use Sign Up to create one.', 'error');
+if(!found) return showAlert((hasAnyPassword ? 'Invalid Employee ID or Password.' : 'This Employee ID has no password yet. Please use Sign Up to create one.') + diag + (hasAnyPassword ? 'yes' : 'no') + ') [diagnostic]', 'error');
 if(isEmployeeInactive(found)) {
 if(inactiveMsg) {
 inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
@@ -1806,8 +1808,8 @@ async function employeeSignup() {
 const empId = document.getElementById('signup-empid').value.trim();
 const name = document.getElementById('signup-name').value.trim();
 const dept = document.getElementById('signup-dept').value.trim();
-const password = document.getElementById('signup-password').value;
-const confirm = document.getElementById('signup-confirm').value;
+const password = document.getElementById('signup-password').value.trim();
+const confirm = document.getElementById('signup-confirm').value.trim();
 if(!empId || !name) return showAlert('Please enter your Employee ID and full name', 'error');
 if(!password) return showAlert('Please enter a password', 'error');
 if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
@@ -1847,8 +1849,8 @@ if(btn) { btn.disabled = false; btn.innerText = 'Create Account'; }
 async function resetEmployeePassword() {
 const empId = document.getElementById('fp-empid').value.trim();
 const name = document.getElementById('fp-name').value.trim();
-const password = document.getElementById('fp-password').value;
-const confirm = document.getElementById('fp-confirm').value;
+const password = document.getElementById('fp-password').value.trim();
+const confirm = document.getElementById('fp-confirm').value.trim();
 if(!empId || !name) return showAlert('Please enter your Employee ID and full name', 'error');
 if(!password) return showAlert('Please enter a new password', 'error');
 if(password.length < 6) return showAlert('Password must be at least 6 characters', 'error');
