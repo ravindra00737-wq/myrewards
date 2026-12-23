@@ -1786,7 +1786,16 @@ rows = collectEmployeeRows(snap);
 }
 const firstIds = rows.slice(0, 3).map(r => String(r.data.employeeId)).join(', ') || 'none';
 const matches = rows.filter(r => normId(r.data.employeeId) === target);
-const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, rows: ${rows.length}, db: ${db.ref().toString()}, ids: ${firstIds}, password on record: `;
+let restInfo = 'rest: n/a';
+try {
+const r = await fetch('https://hostloyaltyprogram-default-rtdb.firebaseio.com/loyalty/employees.json?shallow=true', {cache: 'no-store'});
+let j = null;
+try { j = await r.json(); } catch(e) { j = null; }
+const cnt = (j && typeof j === 'object') ? Object.keys(j).length : 'n/a';
+restInfo = 'rest: ' + r.status + '/' + cnt;
+} catch(e) { restInfo = 'rest: failed (' + ((e && e.message) || e) + ')'; }
+restInfo += ', online: ' + (navigator.onLine ? 'yes' : 'no');
+const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, rows: ${rows.length}, db: ${db.ref().toString()}, ids: ${firstIds}, ${restInfo}, password on record: `;
 if(!matches.length) return showAlert('Invalid Employee ID or Password.' + diag + 'no) [diagnostic]', 'error');
 let hasAnyPassword = false;
 let found = null, key = null;
