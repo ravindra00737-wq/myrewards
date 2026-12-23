@@ -1766,27 +1766,43 @@ const password = document.getElementById('login-password').value.trim();
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
 const inactiveMsg = document.getElementById('login-inactive-msg');
 if(inactiveMsg) inactiveMsg.style.display = 'none';
-db.ref('loyalty/employees').once('value', async snap => {
-const target = normId(empId);
-let found = null, key = null;
+runEmployeeLogin(empIdRaw, empId, password);
+}
+function collectEmployeeRows(snap) {
 const rows = [];
-snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
+if(snap) snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
+return rows;
+}
+async function runEmployeeLogin(empIdRaw, empId, password) {
+const target = normId(empId);
+let snap = null;
+try { snap = await db.ref('loyalty/employees').once('value'); }
+catch(err) { return showAlert('Could not read the employee list: ' + ((err && (err.message || err.code)) || err) + ' [diagnostic]', 'error'); }
+let rows = collectEmployeeRows(snap);
+if(!rows.length) {
+await new Promise(r => setTimeout(r, 900));
+try { snap = await db.ref('loyalty/employees').once('value'); } catch(err) {}
+rows = collectEmployeeRows(snap);
+}
+const firstIds = rows.slice(0, 3).map(r => String(r.data.employeeId)).join(', ') || 'none';
 const matches = rows.filter(r => normId(r.data.employeeId) === target);
-const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, password on record: `;
+const diag = ` (read: ${empIdRaw}, ${password.length} characters, ${matches.length} record${matches.length === 1 ? '' : 's'} found, rows: ${rows.length}, db: ${db.ref().toString()}, ids: ${firstIds}, password on record: `;
 if(!matches.length) return showAlert('Invalid Employee ID or Password.' + diag + 'no) [diagnostic]', 'error');
 let hasAnyPassword = false;
+let found = null, key = null;
 try {
 for(const m of matches) {
 if(!m.data.password) continue;
 hasAnyPassword = true;
 if(await verifyPassword(m.data.password, password)) { key = m.id; found = m.data; break; }
 }
-} catch(err) { return showAlert('Could not check the password: ' + err.message, 'error'); }
+} catch(err) { return showAlert('Could not check the password: ' + err.message + ' [diagnostic]', 'error'); }
 if(!found) return showAlert((hasAnyPassword ? 'Invalid Employee ID or Password.' : 'This Employee ID has no password yet. Please use Sign Up to create one.') + diag + (hasAnyPassword ? 'yes' : 'no') + ') [diagnostic]', 'error');
 if(isEmployeeInactive(found)) {
-if(inactiveMsg) {
-inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
-inactiveMsg.style.display = 'block';
+const box = document.getElementById('login-inactive-msg');
+if(box) {
+box.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
+box.style.display = 'block';
 }
 document.getElementById('login-password').value = '';
 return;
@@ -1797,7 +1813,6 @@ db.ref('loyalty/employees/' + key + '/lastLogin').set(Date.now()).catch(() => {}
 loadEmployeeData(key, found.employeeId);
 updateNavVisibility();
 switchTab('points', document.getElementById('nav-points'));
-});
 }
 function showSignupSuggestions(query) { }
 function selectSignupEmployee(empId) { }
