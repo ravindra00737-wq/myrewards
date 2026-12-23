@@ -1632,7 +1632,7 @@ const btn = document.getElementById('first-btn');
 if(btn) { btn.disabled = true; btn.innerText = 'Saving...'; }
 try {
 await auth.currentUser.updatePassword(pw);
-await db.ref('loyalty/employees/' + firstLoginPending.key).update({mustChangePassword: false, passwordChangedAt: Date.now()});
+await db.ref('loyalty/employees/' + firstLoginPending.key + '/mustChangePassword').set(false);
 firstLoginPending = null;
 showAlert('Password saved. Welcome!', 'success');
 await handleAuthState(auth.currentUser);
