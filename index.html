@@ -709,9 +709,23 @@ th,td{padding:10px 12px;}
 <div class="card">
 <h2>📝 Employee Sign Up</h2>
 <p style="color:var(--text-muted);margin-bottom:20px;">Create your sign-in for your employee profile. Your points and history stay exactly as they are.</p>
+<div class="form-group autocomplete-container">
+<label>Find your name or Employee ID *</label>
+<input type="text" id="signup-search" placeholder="Start typing your name or Employee ID" autocomplete="off" oninput="showPickSuggestions('signup', this.value)">
+<div class="autocomplete-list" id="signup-suggestions"></div>
+<div id="signup-search-note" style="display:none;margin-top:6px;color:var(--danger);font-size:0.85rem;line-height:1.45;"></div>
+</div>
+<div id="signup-picked" style="display:none;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;">
+<div style="font-weight:700;" id="signup-picked-name"></div>
+<small style="color:var(--text-muted);display:block;margin-top:4px;" id="signup-picked-meta"></small>
+<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearPick('signup')">Change</button>
+<div id="signup-picked-warn" style="display:none;margin-top:12px;color:#991b1b;font-size:0.9rem;line-height:1.5;">This Employee ID already has a login. Use Login, or Forgot Password if you forgot it.</div>
+</div>
+<div id="signup-manual" style="display:none;">
 <div class="form-group"><label>Employee ID *</label><input type="text" id="signup-empid" placeholder="Enter your Employee ID"></div>
 <div class="form-group"><label>Full Name *</label><input type="text" id="signup-name" placeholder="Type your name as HR has it"></div>
 <div class="form-group"><label>Department</label><input type="text" id="signup-dept" placeholder="Optional"></div>
+</div>
 <div id="signup-password-section" style="border-top: 2px solid var(--border); padding-top: 18px; margin-top: 12px;">
 <div class="form-group"><label>Create Password *</label><input type="password" id="signup-password" placeholder="Min 6 characters"></div>
 <div class="form-group"><label>Confirm Password *</label><input type="password" id="signup-confirm" placeholder="Re-enter password"></div>
@@ -727,8 +741,21 @@ th,td{padding:10px 12px;}
 <div class="card">
 <h2>🔑 Forgot Password?</h2>
 <p style="color:var(--text-muted);margin-bottom:20px;line-height:1.55;">Enter your Employee ID and full name, then choose a new password. Nothing else on your profile changes.</p>
+<div class="form-group autocomplete-container">
+<label>Find your name or Employee ID *</label>
+<input type="text" id="fp-search" placeholder="Start typing your name or Employee ID" autocomplete="off" oninput="showPickSuggestions('forgot', this.value)">
+<div class="autocomplete-list" id="fp-suggestions"></div>
+<div id="fp-search-note" style="display:none;margin-top:6px;color:var(--danger);font-size:0.85rem;line-height:1.45;"></div>
+</div>
+<div id="fp-picked" style="display:none;background:var(--brand-50);border:1px solid var(--brand-100);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;">
+<div style="font-weight:700;" id="fp-picked-name"></div>
+<small style="color:var(--text-muted);display:block;margin-top:4px;" id="fp-picked-meta"></small>
+<button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearPick('forgot')">Change</button>
+</div>
+<div id="fp-manual" style="display:none;">
 <div class="form-group"><label>Employee ID *</label><input type="text" id="fp-empid" placeholder="Enter your Employee ID"></div>
 <div class="form-group"><label>Full Name *</label><input type="text" id="fp-name" placeholder="Type your name as HR has it"></div>
+</div>
 <div class="form-group"><label>New Password *</label><input type="password" id="fp-password" placeholder="Min 6 characters"></div>
 <div class="form-group"><label>Confirm New Password *</label><input type="password" id="fp-confirm" placeholder="Re-enter password"></div>
 <button class="btn btn-primary btn-full" onclick="resetEmployeePassword()">Save New Password</button>
@@ -1787,6 +1814,90 @@ return {rows: collectEmployeeRows(snap), source: 'sdk'};
 return {rows: [], source: 'none'};
 }
 }
+let employeeDirectory = null;
+let employeeDirectoryAt = 0;
+async function loadEmployeeDirectory() {
+if(employeeDirectory && (Date.now() - employeeDirectoryAt) < 60000) return employeeDirectory;
+const read = await fetchEmployeeRows();
+employeeDirectory = read.rows || [];
+employeeDirectoryAt = Date.now();
+return employeeDirectory;
+}
+function pickPrefix(mode) { return mode === 'signup' ? 'signup' : 'fp'; }
+function enableManualPick(mode) {
+const el = document.getElementById(pickPrefix(mode) + '-manual');
+if(el) el.style.display = 'block';
+}
+async function showPickSuggestions(mode, query) {
+const pre = pickPrefix(mode);
+const box = document.getElementById(pre + '-suggestions');
+if(!box) return;
+const q = String(query || '').trim();
+if(q.length < 2) { box.classList.remove('active'); box.innerHTML = ''; const n0 = document.getElementById(pre + '-search-note'); if(n0) { n0.style.display = 'none'; n0.innerText = ''; } return; }
+let rows = [];
+try { rows = await loadEmployeeDirectory(); } catch(e) { rows = []; }
+if(!rows.length) { enableManualPick(mode); box.classList.remove('active'); return; }
+const nq = normId(q);
+const lq = q.toLowerCase();
+const matched = rows.filter(r => {
+const nm = String(r.data.name || '').toLowerCase();
+const id = String(r.data.employeeId == null ? '' : r.data.employeeId);
+return nm.indexOf(lq) !== -1 || (nq && normId(id) === nq) || id.toLowerCase().indexOf(lq) !== -1;
+});
+const hits = (mode === 'signup' ? matched.filter(r => !r.data.password) : matched).slice(0, 8);
+const registeredOnly = (mode === 'signup' && !hits.length && matched.length > 0);
+const note = document.getElementById(pre + '-search-note');
+if(hits.length) {
+if(note) { note.style.display = 'none'; note.innerText = ''; }
+box.innerHTML = hits.map(r => `<div class="autocomplete-item" onclick="pickEmployee('${mode}','${r.id}')"><strong>${r.data.name || ''}</strong><small>${r.data.employeeId || ''} • ${r.data.department || 'N/A'}</small></div>`).join('');
+} else {
+box.innerHTML = '';
+box.classList.remove('active');
+if(note) {
+note.innerText = registeredOnly ? 'This person already has a login. Use Login, or Forgot Password if you forgot it.' : 'If your name is not in this list, ask the admin to add you first.';
+note.style.display = 'block';
+}
+return;
+}
+box.classList.add('active');
+}
+function pickEmployee(mode, id) {
+const pre = pickPrefix(mode);
+const rows = employeeDirectory || [];
+const rec = rows.find(r => r.id === id);
+if(!rec) return;
+const empIdEl = document.getElementById(pre + '-empid');
+const nameEl = document.getElementById(pre + '-name');
+const deptEl = document.getElementById(pre + '-dept');
+if(empIdEl) empIdEl.value = rec.data.employeeId == null ? '' : String(rec.data.employeeId);
+if(nameEl) nameEl.value = rec.data.name || '';
+if(deptEl) deptEl.value = rec.data.department || '';
+const picked = document.getElementById(pre + '-picked');
+if(picked) picked.style.display = 'block';
+const pn = document.getElementById(pre + '-picked-name');
+if(pn) pn.innerText = (rec.data.name || '') + ' — ' + (rec.data.employeeId == null ? '' : rec.data.employeeId);
+const pm = document.getElementById(pre + '-picked-meta');
+if(pm) pm.innerText = (rec.data.department || 'No department') + (mode === 'signup' && rec.data.password ? ' • already has a login' : '');
+const search = document.getElementById(pre + '-search');
+if(search) search.value = '';
+const box = document.getElementById(pre + '-suggestions');
+if(box) { box.classList.remove('active'); box.innerHTML = ''; }
+const noteEl = document.getElementById(pre + '-search-note'); if(noteEl) { noteEl.style.display = 'none'; noteEl.innerText = ''; }
+const manual = document.getElementById(pre + '-manual');
+if(manual) manual.style.display = 'none';
+const warn = document.getElementById(pre + '-picked-warn');
+if(warn) warn.style.display = (mode === 'signup' && rec.data.password) ? 'block' : 'none';
+const btn = document.getElementById('signup-btn');
+if(mode === 'signup' && btn) btn.disabled = !!rec.data.password;
+}
+function clearPick(mode) {
+const pre = pickPrefix(mode);
+['empid','name','dept'].forEach(f => { const el = document.getElementById(pre + '-' + f); if(el) el.value = ''; });
+const picked = document.getElementById(pre + '-picked'); if(picked) picked.style.display = 'none';
+const warn = document.getElementById(pre + '-picked-warn'); if(warn) warn.style.display = 'none';
+const box = document.getElementById(pre + '-suggestions'); if(box) { box.classList.remove('active'); box.innerHTML = ''; }
+if(mode === 'signup') { const btn = document.getElementById('signup-btn'); if(btn) btn.disabled = false; }
+}
 function collectEmployeeRows(snap) {
 const rows = [];
 if(snap) snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
@@ -1840,7 +1951,8 @@ switchTab('points', document.getElementById('nav-points'));
 function showSignupSuggestions(query) { }
 function selectSignupEmployee(empId) { }
 async function clearSignupForm(){
-['signup-empid','signup-name','signup-dept','signup-password','signup-confirm'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+['signup-empid','signup-name','signup-dept','signup-password','signup-confirm','signup-search'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+clearPick('signup');
 }
 async function employeeSignup() {
 const empId = document.getElementById('signup-empid').value.trim();
