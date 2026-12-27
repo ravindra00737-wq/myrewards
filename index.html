@@ -673,6 +673,7 @@ th,td{padding:10px 12px;}
 <button class="nav-btn hidden" id="nav-approvals" onclick="switchTab('approvals',this)">✅ Approvals</button>
 <button class="nav-btn hidden" id="nav-reports" onclick="switchTab('reports',this)">📊 Reports</button>
 <button class="nav-btn hidden" id="nav-expiry-preview" onclick="switchTab('expiry-preview',this)">⏰ Expiry Preview</button>
+<button class="nav-btn hidden" id="nav-active-sessions" onclick="switchTab('active-sessions',this)">🖥️ Active Sessions</button>
 <button class="nav-btn hidden" id="nav-backup" onclick="switchTab('backup',this)">💾 Backup</button>
 <button class="nav-btn" id="nav-login" onclick="showLogin()">🔐 Login</button>
 <button class="nav-btn" id="nav-admin-btn" onclick="showAdminLogin()">⚙️ Admin</button>
@@ -1181,6 +1182,19 @@ th,td{padding:10px 12px;}
 <div style="overflow-x:auto;"><table><thead><tr><th>Employee</th><th>ID</th><th>Current Points</th><th>Carried Forward</th><th>Will Expire</th><th>Balance After</th></tr></thead><tbody id="expiry-preview-tbody"></tbody></table></div>
 </div>
 </div>
+<div id="tab-active-sessions" class="tab-content">
+<div class="card">
+<h2>🖥️ Active Sessions</h2>
+<p style="color:var(--text-muted);margin-bottom:18px;">Every admin login that is open right now, one row each. End closes that session straight away and sends the person using it back to the login screen. A session that has not checked in for 20 minutes drops off this list by itself. Nothing else in your data is changed here.</p>
+<div class="filter-row" style="margin-bottom:18px;">
+<button class="btn btn-primary btn-sm" onclick="renderActiveSessions()">🔄 Refresh</button>
+<button class="btn btn-danger btn-sm" onclick="endOtherSessions()">⛔ End All Others</button>
+<span id="sessions-summary" style="align-self:center;color:var(--text-muted);font-size:0.88rem;"></span>
+</div>
+<div style="overflow-x:auto;"><table><thead><tr><th>Device</th><th>Login Time</th><th>Last Active</th><th style="text-align:right;">Action</th></tr></thead><tbody id="sessions-tbody"></tbody></table></div>
+<div id="sessions-note" style="display:none;margin-top:14px;color:var(--text-muted);font-size:0.86rem;line-height:1.5;"></div>
+</div>
+</div>
 <div id="tab-backup" class="tab-content">
 <div class="card">
 <h2> Backup & Restore</h2>
@@ -1634,6 +1648,7 @@ if(tab === 'my-requests' && currentUser) renderMyRequests();
 if(tab === 'transactions' && currentUser) renderEmployeeTransactions();
 if(tab === 'dashboard') updateDashboardStats();
 if(tab === 'expiry-preview' && isAdmin) renderExpiryPreview();
+if(tab === 'active-sessions' && isAdmin) renderActiveSessions();
 if(tab === 'employee-points' && isAdmin) renderAdminActivityRecords();
 if(tab === 'admin-activities' && isAdmin) renderActivities();
 if(tab === 'admin-services' && isAdmin) renderServices();
@@ -1669,9 +1684,9 @@ function showForgotPassword() { document.querySelectorAll('.tab-content').forEac
 function updateNavVisibility() {
 const isLoggedIn = currentUser !== null;
 const isAdminMode = isAdmin;
-['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
+['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-active-sessions','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
 if(isAdminMode) {
-['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
+['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-active-sessions','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
 document.getElementById('nav-login').classList.remove('hidden');
 document.getElementById('nav-login').innerText = '👤 Employee Login';
 } else if(isLoggedIn) {
@@ -1847,9 +1862,173 @@ showAlert('Password reset successfully! Please login.', 'success');
 showLogin();
 });
 }
-function onLoginSuccess() { updateNavVisibility(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
-function logout() { currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
-function logoutAdmin() { isAdmin = false; if(auth.currentUser) auth.signOut(); updateNavVisibility(); }
+function onLoginSuccess() { updateNavVisibility(); startIdleTimer(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
+function logout() { clearIdleTimer(); stopSessionTracking(true); currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
+function logoutAdmin() { clearIdleTimer(); stopSessionTracking(true); isAdmin = false; if(auth.currentUser) auth.signOut(); updateNavVisibility(); }
+// ============ IDLE AUTO LOGOUT ============
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+let idleTimer = null;
+let noticeShown = false;
+function isSessionOpen() { return isAdmin || currentUser !== null; }
+function clearIdleTimer() { if (idleTimer !== null) { clearTimeout(idleTimer); idleTimer = null; } }
+function startIdleTimer() { clearIdleTimer(); if (!isSessionOpen()) return; idleTimer = setTimeout(idleLogout, IDLE_TIMEOUT_MS); }
+function hideNotice() { noticeShown = false; const el = document.getElementById('alert-info'); if (el) el.style.display = 'none'; }
+function showNotice(text) { const el = document.getElementById('alert-info'); if (!el) return; el.innerText = text; el.style.display = 'block'; noticeShown = true; }
+function showIdleNotice() { showNotice('You were logged out because the page was idle for 15 minutes.'); }
+function idleLogout() {
+idleTimer = null;
+if (!isSessionOpen()) return;
+if (isAdmin) logoutAdmin();
+logout();
+document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
+showIdleNotice();
+}
+function idleActivity() {
+if (noticeShown) hideNotice();
+if (isSessionOpen()) startIdleTimer();
+}
+['click','touchstart','keydown','scroll','wheel'].forEach(evt => document.addEventListener(evt, idleActivity, { capture: true, passive: true }));
+// ============ ACTIVE SESSIONS (admin only) ============
+const SESSION_HEARTBEAT_MS = 60 * 1000;
+const SESSION_CHECK_MS = 30 * 1000;
+const SESSION_STALE_MS = 20 * 60 * 1000;
+const SESSION_ENDED_KEEP_MS = 2 * 60 * 1000;
+let sessionId = null;
+let sessionRegistered = false;
+let sessionHeartbeatTimer = null;
+let sessionCheckTimer = null;
+function newSessionId() { return 's' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+function deviceLabel() {
+const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+let os = 'Unknown device';
+if (/Windows/.test(ua)) os = 'Windows';
+else if (/Android/.test(ua)) os = 'Android';
+else if (/iPhone|iPad|iPod/.test(ua)) os = 'iPhone/iPad';
+else if (/Mac OS X|Macintosh/.test(ua)) os = 'Mac';
+else if (/Linux/.test(ua)) os = 'Linux';
+let br = 'Browser';
+if (/Edg\//.test(ua)) br = 'Edge';
+else if (/OPR\/|Opera/.test(ua)) br = 'Opera';
+else if (/SamsungBrowser/.test(ua)) br = 'Samsung Internet';
+else if (/Firefox\//.test(ua)) br = 'Firefox';
+else if (/Chrome\//.test(ua)) br = 'Chrome';
+else if (/Safari\//.test(ua)) br = 'Safari';
+return br + ' on ' + os;
+}
+function startSessionTracking() {
+startIdleTimer();
+if (!isAdmin) return;
+stopSessionTimers();
+sessionId = newSessionId();
+sessionRegistered = false;
+const sid = sessionId;
+const now = Date.now();
+db.ref('loyalty/sessions/' + sid).set({ device: deviceLabel(), loginAt: now, lastActive: now, ended: false }).then(() => {
+if (sid !== sessionId) return;
+sessionRegistered = true;
+startSessionTimers();
+}).catch(() => {
+if (sid === sessionId) sessionRegistered = false;
+});
+}
+function stopSessionTimers() {
+if (sessionHeartbeatTimer !== null) { clearInterval(sessionHeartbeatTimer); sessionHeartbeatTimer = null; }
+if (sessionCheckTimer !== null) { clearInterval(sessionCheckTimer); sessionCheckTimer = null; }
+}
+function startSessionTimers() {
+stopSessionTimers();
+sessionHeartbeatTimer = setInterval(sessionHeartbeatTick, SESSION_HEARTBEAT_MS);
+sessionCheckTimer = setInterval(sessionCheckTick, SESSION_CHECK_MS);
+}
+function sessionHeartbeatTick() {
+if (!isAdmin || !sessionId || !sessionRegistered) return;
+db.ref('loyalty/sessions/' + sessionId + '/lastActive').set(Date.now()).catch(() => {});
+}
+function sessionCheckTick() {
+if (!isAdmin || !sessionId || !sessionRegistered) return;
+const sid = sessionId;
+db.ref('loyalty/sessions/' + sid).once('value').then(snap => {
+if (sid !== sessionId || !isAdmin) return;
+const v = snap.val();
+if (!v || v.ended) endSessionFromAdmin();
+}).catch(() => {});
+}
+function stopSessionTracking(removeRecord) {
+stopSessionTimers();
+const sid = sessionId;
+sessionId = null;
+sessionRegistered = false;
+if (removeRecord && sid) db.ref('loyalty/sessions/' + sid).remove().catch(() => {});
+}
+function endSessionFromAdmin() {
+const wasAdmin = isAdmin;
+stopSessionTracking(true);
+clearIdleTimer();
+if (wasAdmin) { isAdmin = false; if (auth.currentUser) auth.signOut().catch(() => {}); }
+currentUser = null;
+document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
+document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+document.getElementById('tab-login').classList.add('active');
+updateNavVisibility();
+['login-empid','login-password'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+showNotice('Your session was ended from the admin panel. Please log in again.');
+}
+function sessionTimeText(ts) { const n = Number(ts); if (!n) return '-'; return new Date(n).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function sessionAgoText(ts) { const n = Number(ts); if (!n) return '-'; const m = Math.floor((Date.now() - n) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); return h + ' h ' + (m % 60) + ' min ago'; }
+function renderActiveSessions() {
+const tbody = document.getElementById('sessions-tbody');
+if (!tbody) return;
+const note = document.getElementById('sessions-note');
+const summary = document.getElementById('sessions-summary');
+tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Loading...</td></tr>';
+db.ref('loyalty/sessions').once('value').then(snap => {
+const now = Date.now();
+const rows = [];
+const drop = {};
+snap.forEach(child => {
+const v = child.val() || {};
+const id = child.key;
+const last = Number(v.lastActive) || Number(v.loginAt) || 0;
+if (v.ended) { if (now - (Number(v.endedAt) || last) > SESSION_ENDED_KEEP_MS) drop['loyalty/sessions/' + id] = null; return; }
+if (!last || now - last > SESSION_STALE_MS) { drop['loyalty/sessions/' + id] = null; return; }
+rows.push({ id: id, device: v.device || 'Unknown device', loginAt: Number(v.loginAt) || 0, lastActive: last });
+});
+if (Object.keys(drop).length) db.ref().update(drop).catch(() => {});
+rows.sort((a, b) => b.loginAt - a.loginAt);
+tbody.innerHTML = rows.length ? rows.map(s => {
+const mine = (s.id === sessionId);
+return '<tr><td>' + s.device + (mine ? ' <small style="color:var(--brand);font-weight:700;">(this session)</small>' : '') + '</td><td>' + sessionTimeText(s.loginAt) + '</td><td>' + sessionAgoText(s.lastActive) + '</td><td style="text-align:right;"><button class="btn btn-danger btn-sm" onclick="endSession(\'' + s.id + '\')">End</button></td></tr>';
+}).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">No admin sessions are logged in</td></tr>';
+if (summary) summary.innerText = rows.length + ' admin session' + (rows.length === 1 ? '' : 's') + ' logged in';
+if (note) { note.style.display = 'none'; note.innerText = ''; }
+}).catch(() => {
+tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Could not read the session list</td></tr>';
+if (summary) summary.innerText = '';
+if (note) { note.style.display = 'block'; note.innerText = 'The database is not accepting session records yet. Add the sessions rule in Firebase, publish it, then press Refresh.'; }
+});
+}
+function endSession(id) {
+if (!id) return;
+if (id === sessionId) { logoutAdmin(); showLogin(); return; }
+db.ref('loyalty/sessions/' + id).update({ ended: true, endedAt: Date.now() }).then(() => { showAlert('Session ended', 'success'); renderActiveSessions(); }).catch(err => { showAlert('Could not end that session: ' + ((err && err.message) ? err.message : 'unknown error'), 'error'); });
+}
+function endOtherSessions() {
+db.ref('loyalty/sessions').once('value').then(snap => {
+const now = Date.now();
+const updates = {};
+let n = 0;
+snap.forEach(child => {
+if (child.key === sessionId) return;
+const v = child.val() || {};
+if (v.ended) return;
+updates['loyalty/sessions/' + child.key + '/ended'] = true;
+updates['loyalty/sessions/' + child.key + '/endedAt'] = now;
+n++;
+});
+if (!n) { showAlert('No other admin sessions to end', 'info'); return; }
+db.ref().update(updates).then(() => { showAlert('Ended ' + n + ' other session(s)', 'success'); renderActiveSessions(); }).catch(err => { showAlert('Could not end the sessions: ' + ((err && err.message) ? err.message : 'unknown error'), 'error'); });
+}).catch(() => { showAlert('Could not read the session list', 'error'); });
+}
 function showAdminLogin() {
 const modal = document.getElementById('admin-login-modal');
 if(!modal) return;
@@ -1872,6 +2051,7 @@ passwordEl.value = '';
 buttonEl.disabled = false; buttonEl.innerText = 'Login';
 closeModal('admin-login-modal');
 updateNavVisibility();
+startSessionTracking();
 switchTab('dashboard', document.getElementById('nav-dashboard'));
 }).catch(err => {
 buttonEl.disabled = false; buttonEl.innerText = 'Login';
