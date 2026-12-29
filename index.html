@@ -801,6 +801,7 @@ th,td{padding:10px 12px;}
 <div id="tab-my-requests" class="tab-content">
 <div class="card">
 <h2> My Reward Requests</h2>
+<p style="color:var(--text-muted);margin-bottom:16px;">To cancel an approved voucher, send a cancellation request. Points come back only after the admin approves it.</p>
 <div id="my-requests-list"></div>
 </div>
 </div>
@@ -1105,6 +1106,11 @@ th,td{padding:10px 12px;}
 <div class="card">
 <h2>✅ Reward Request Approvals</h2>
 <div class="item-list" id="approvals-list"></div>
+</div>
+<div class="card" style="margin-top:20px;">
+<h2>↩️ Voucher Cancellation Requests</h2>
+<p style="color:var(--text-muted);margin-bottom:16px;">An employee has asked to cancel an approved voucher. Points go back to the employee only when you approve.</p>
+<div class="item-list" id="cancel-requests-list"></div>
 </div>
 </div>
 <!-- ADMIN: REPORTS TAB -->
@@ -1683,6 +1689,7 @@ selectedSignupEmployee = null;
 }
 function showForgotPassword() { document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); document.getElementById('tab-forgot').classList.add('active'); }
 function updateNavVisibility() {
+updateApprovalsBadge();
 const isLoggedIn = currentUser !== null;
 const isAdminMode = isAdmin;
 ['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-active-sessions','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
@@ -2883,14 +2890,54 @@ db.ref('loyalty/rewardRequests').push(request).then(() => { showAlert('Request s
 }
 function closeRedeemModal() { document.getElementById('redeem-modal').classList.remove('active'); pendingRedeem = null; }
 // ============ EMPLOYEE: MY REQUESTS ============
+function voucherForRequest(request) {
+if(!request) return null;
+if(request.voucherId) { const v = vouchers.find(x => x.id === request.voucherId); if(v) return v; }
+return vouchers.find(v => v.requestId === request.id) || null;
+}
+function latestCancelRequestFor(requestId) {
+const list = rewardRequests.filter(r => r.kind === 'cancel' && r.requestId === requestId).sort((a,b) => (b.requestedAt || 0) - (a.requestedAt || 0));
+return list.length ? list[0] : null;
+}
 function renderMyRequests() {
 if(!currentUser) return;
-const myRequests = rewardRequests.filter(r => r.employeeId === currentUser.employeeId).sort((a,b) => b.requestedAt - a.requestedAt);
+const myRequests = rewardRequests.filter(r => r.employeeId === currentUser.employeeId && r.kind !== 'cancel').sort((a,b) => b.requestedAt - a.requestedAt);
 const container = document.getElementById('my-requests-list');
 if(myRequests.length === 0) { container.innerHTML = '<p style="text-align:center;padding:30px;color:var(--text-muted);">No reward requests yet.</p>'; return; }
-container.innerHTML = myRequests.map(r => { const statusClass = `status-${r.status}`; const canDownload = r.status === 'approved' || r.status === 'generated'; const canCancel = r.status === 'pending'; return `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${r.serviceName}</strong><small>${new Date(r.requestedAt).toLocaleDateString()} • ${r.points} points</small><small style="color:${r.status === 'approved' ? 'var(--success)' : r.status === 'rejected' ? 'var(--danger)' : 'var(--warning)'};">Status: ${r.status.toUpperCase()}</small>${r.rejectedReason ? `<small style="color:var(--danger);">Reason: ${r.rejectedReason}</small>` : ''}</div><div class="item-actions">${canDownload ? `<button class="btn btn-primary btn-sm" onclick="viewApprovedVoucher('${r.id}')">🎟️ View Voucher</button>` : ''}${canCancel ? `<button class="btn btn-danger btn-sm" onclick="cancelRequest('${r.id}')">❌ Cancel</button>` : ''}</div></div>`}).join('');
+container.innerHTML = myRequests.map(r => {
+const canDownload = r.status === 'approved' || r.status === 'generated';
+const canCancel = r.status === 'pending';
+const voucher = voucherForRequest(r);
+const cancelReq = latestCancelRequestFor(r.id);
+const voucherClosed = voucher && (voucher.status === 'cancelled' || voucher.status === 'used');
+const canAskCancel = !canCancel && !voucherClosed && (r.status === 'approved' || r.status === 'generated') && (!cancelReq || cancelReq.status === 'cancel-rejected');
+const statusColor = r.status === 'approved' ? 'var(--success)' : (r.status === 'rejected' || r.status === 'cancelled') ? 'var(--danger)' : 'var(--warning)';
+let cancelNote = '';
+if(cancelReq && cancelReq.status === 'cancel-pending') cancelNote = `<small style="color:var(--warning);">⏳ Cancellation requested ${new Date(cancelReq.requestedAt).toLocaleDateString()} • waiting for admin approval</small>`;
+else if(cancelReq && cancelReq.status === 'cancel-approved') cancelNote = `<small style="color:var(--success);">✔️ Cancellation approved by admin ${new Date(cancelReq.reviewedAt || cancelReq.requestedAt).toLocaleDateString()} • ${cancelReq.points} points returned</small>`;
+else if(cancelReq && cancelReq.status === 'cancel-rejected') cancelNote = `<small style="color:var(--danger);">❌ Cancellation rejected by admin${cancelReq.rejectedReason ? ': ' + cancelReq.rejectedReason : ''}</small>`;
+return `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${r.serviceName}</strong><small>${new Date(r.requestedAt).toLocaleDateString()} • ${r.points} points</small><small style="color:${statusColor};">Status: ${r.status.toUpperCase()}</small>${r.rejectedReason ? `<small style="color:var(--danger);">Reason: ${r.rejectedReason}</small>` : ''}${cancelNote}</div><div class="item-actions">${canDownload ? `<button class="btn btn-primary btn-sm" onclick="viewApprovedVoucher('${r.id}')">🎟️ View Voucher</button>` : ''}${canAskCancel ? `<button class="btn btn-warning btn-sm" onclick="requestVoucherCancel('${r.id}')">↩️ Request Cancellation</button>` : ''}${canCancel ? `<button class="btn btn-danger btn-sm" onclick="cancelRequest('${r.id}')">❌ Cancel</button>` : ''}</div></div>`;
+}).join('');
 }
-function cancelRequest(requestId) { if(!confirm('Cancel this reward request?')) return; db.ref('loyalty/rewardRequests/' + requestId).update({status: 'cancelled', cancelledAt: Date.now()}).then(() => { showAlert('Request cancelled', 'success'); }); }
+function cancelRequest(requestId) {
+const request = rewardRequests.find(r => r.id === requestId);
+if(request && (request.status === 'approved' || request.status === 'generated' || voucherForRequest(request))) { return requestVoucherCancel(requestId); }
+if(!confirm('Cancel this reward request?')) return;
+db.ref('loyalty/rewardRequests/' + requestId).update({status: 'cancelled', cancelledAt: Date.now()}).then(() => { showAlert('Request cancelled', 'success'); });
+}
+function requestVoucherCancel(requestId) {
+if(!currentUser) return;
+const request = rewardRequests.find(r => r.id === requestId);
+if(!request) return showAlert('Request not found', 'error');
+const voucher = voucherForRequest(request);
+if(voucher && voucher.status === 'cancelled') return showAlert('This voucher is already cancelled', 'error');
+if(voucher && voucher.status === 'used') return showAlert('This voucher has already been used, it cannot be cancelled', 'error');
+const existing = latestCancelRequestFor(requestId);
+if(existing && existing.status === 'cancel-pending') return showAlert('A cancellation request for this voucher is already waiting for admin approval', 'info');
+const points = voucher ? voucher.points : request.points;
+if(!confirm(`Request cancellation of ${voucher ? voucher.serialNo + ' (' + request.serviceName + ')' : request.serviceName}?\n\n${points} points will be returned only after the admin approves.`)) return;
+db.ref('loyalty/rewardRequests').push({ kind: 'cancel', employeeId: request.employeeId, employeeName: request.employeeName, employeeDept: request.employeeDept, requestId: request.id, voucherId: voucher ? voucher.id : (request.voucherId || ''), serialNo: voucher ? voucher.serialNo : '', serviceId: request.serviceId, serviceName: request.serviceName, serviceCategory: request.serviceCategory, points: points, status: 'cancel-pending', requestedAt: Date.now() }).then(() => { showAlert('Cancellation request sent. Points will be returned after the admin approves it.', 'success'); }).catch(err => { showAlert('Could not send the request: ' + err.message, 'error'); });
+}
 function viewApprovedVoucher(requestId) {
 const request = rewardRequests.find(r => r.id === requestId); if(!request) return;
 let voucher = vouchers.find(v => v.requestId === requestId);
@@ -3407,6 +3454,7 @@ const newPoints = (emp.points || 0) + voucher.points; const newTotalSpent = Math
 db.ref('loyalty/employees/' + emp.id).update({points: newPoints, totalSpent: newTotalSpent});
 db.ref('loyalty/transactions').push({ employeeId: voucher.employeeId, employeeName: voucher.employeeName, type: 'cancel', serviceName: voucher.serviceName + ' (Cancelled)', points: voucher.points, runningBalance: newPoints, addedBy: 'admin', timestamp: Date.now() });
 }
+rewardRequests.filter(r => r.kind === 'cancel' && r.status === 'cancel-pending' && (r.voucherId === voucherId || r.requestId === voucher.requestId)).forEach(r => db.ref('loyalty/rewardRequests/' + r.id).update({status: 'cancel-approved', reviewedAt: Date.now(), reviewedBy: 'admin'}));
 showAlert(`Voucher cancelled! ${voucher.points} points refunded.`, 'success');
 }
 function deleteVoucher(voucherId) {
@@ -3443,9 +3491,51 @@ doc.setDrawColor(0, 0, 0); doc.line(120, 240, 190, 240); doc.setFontSize(10); do
 doc.save(`Voucher_${v.serialNo}.pdf`); showAlert('Voucher PDF downloaded!', 'success');
 }
 // ============ ADMIN: APPROVALS ============
+function pendingCancelRequests() {
+return rewardRequests.filter(r => r.kind === 'cancel' && r.status === 'cancel-pending').sort((a,b) => (a.requestedAt || 0) - (b.requestedAt || 0));
+}
+function updateApprovalsBadge() {
+const btn = document.getElementById('nav-approvals');
+if(!btn) return;
+const n = pendingCancelRequests().length;
+btn.innerText = n > 0 ? `✅ Approvals (${n})` : '✅ Approvals';
+}
 function renderApprovals() {
 const pending = rewardRequests.filter(r => r.status === 'pending').sort((a,b) => a.requestedAt - b.requestedAt);
 document.getElementById('approvals-list').innerHTML = pending.length === 0 ? '<p style="text-align:center;padding:30px;color:var(--text-muted);">No pending approvals</p>' : pending.map(r => `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${r.employeeName}</strong><small>${r.employeeDept} • Requested: ${new Date(r.requestedAt).toLocaleString()}</small><small>Service: ${r.serviceName} • ${r.points} points</small></div><div class="item-actions"><button class="btn btn-success btn-sm" onclick="approveRequest('${r.id}')">✅ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectRequest('${r.id}')">❌ Reject</button></div></div>`).join('');
+const cancels = pendingCancelRequests();
+const cancelBox = document.getElementById('cancel-requests-list');
+if(cancelBox) cancelBox.innerHTML = cancels.length === 0 ? '<p style="text-align:center;padding:30px;color:var(--text-muted);">No cancellation requests waiting</p>' : cancels.map(c => {
+const v = c.voucherId ? vouchers.find(x => x.id === c.voucherId) : vouchers.find(x => x.requestId === c.requestId);
+const pts = v ? v.points : c.points;
+return `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${c.employeeName} (${c.employeeId})</strong><small>${c.employeeDept || '-'} • Requested: ${new Date(c.requestedAt).toLocaleString()}</small><small>Voucher: ${(v && v.serialNo) || c.serialNo || '-'} • ${c.serviceName} • ${pts} points to refund</small></div><div class="item-actions"><button class="btn btn-success btn-sm" onclick="approveCancelRequest('${c.id}')">✅ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectCancelRequest('${c.id}')">❌ Reject</button></div></div>`;
+}).join('');
+updateApprovalsBadge();
+}
+function approveCancelRequest(cancelId) {
+const c = rewardRequests.find(r => r.id === cancelId);
+if(!c || c.status !== 'cancel-pending') return showAlert('Cancellation request not found', 'error');
+const voucher = c.voucherId ? vouchers.find(v => v.id === c.voucherId) : vouchers.find(v => v.requestId === c.requestId);
+if(!voucher) { db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-rejected', rejectedReason: 'Voucher no longer exists', reviewedAt: Date.now(), reviewedBy: 'admin'}); return showAlert('This voucher no longer exists, so the cancellation request was closed. No points were refunded.', 'info'); }
+if(voucher.status === 'cancelled') { db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-approved', reviewedAt: Date.now(), reviewedBy: 'admin'}); return showAlert('This voucher is already cancelled', 'info'); }
+if(!confirm(`Approve cancellation of ${voucher.serialNo}?\n\n${voucher.points} points will be refunded to ${c.employeeName}.`)) return;
+db.ref('loyalty/vouchers/' + voucher.id).update({status: 'cancelled', cancelledAt: Date.now()});
+const emp = employees.find(e => String(e.employeeId) === String(voucher.employeeId));
+if(emp) {
+const newPoints = (emp.points || 0) + voucher.points; const newTotalSpent = Math.max(0, (emp.totalSpent || 0) - voucher.points);
+db.ref('loyalty/employees/' + emp.id).update({points: newPoints, totalSpent: newTotalSpent});
+db.ref('loyalty/transactions').push({ employeeId: voucher.employeeId, employeeName: voucher.employeeName, type: 'cancel', serviceName: voucher.serviceName + ' (Cancelled)', points: voucher.points, runningBalance: newPoints, addedBy: 'admin', timestamp: Date.now() });
+}
+db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-approved', reviewedAt: Date.now(), reviewedBy: 'admin'});
+if(c.requestId) db.ref('loyalty/rewardRequests/' + c.requestId).update({status: 'cancelled', cancelledAt: Date.now(), cancelApprovedAt: Date.now()});
+showAlert(`Cancellation approved. ${voucher.points} points refunded to ${c.employeeName}.`, 'success');
+}
+function rejectCancelRequest(cancelId) {
+const c = rewardRequests.find(r => r.id === cancelId);
+if(!c || c.status !== 'cancel-pending') return showAlert('Cancellation request not found', 'error');
+const reason = prompt('Why are you rejecting this cancellation? (the employee will see this)');
+if(reason === null) return;
+db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-rejected', rejectedReason: reason || '', reviewedAt: Date.now(), reviewedBy: 'admin'}).then(() => { showAlert('Cancellation rejected. The voucher and points stay as they are.', 'success'); });
 }
 function approveRequest(requestId) {
 const request = rewardRequests.find(r => r.id === requestId); if(!request) return;
