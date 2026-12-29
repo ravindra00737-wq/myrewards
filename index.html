@@ -987,6 +987,7 @@ th,td{padding:10px 12px;}
 <div class="form-group"><label>Filter by Year</label><select id="admin-activity-year" onchange="renderAdminActivityRecords()"><option value="">All Years</option><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option></select></div>
 <div class="form-group"><label>Search Employee</label><input type="text" id="admin-activity-search-employee" placeholder="🔍 Search by employee name..." oninput="renderAdminActivityRecords()" style="min-width:220px;"></div>
 <div class="form-group"><label>Search Activity</label><input type="text" id="admin-activity-search" placeholder="🔍 Search by activity name..." oninput="renderAdminActivityRecords()" style="min-width:220px;"></div>
+<div class="form-group" style="flex:0 1 210px;"><label>Search Department</label><input type="text" id="admin-activity-search-dept" placeholder="🔍 Search by department..." oninput="renderAdminActivityRecords()" style="min-width:180px;"></div>
 <button class="btn btn-outline btn-sm" onclick="resetActivityFilters()">🔄 Reset Filters</button>
 </div>
 <div class="table-wrap">
@@ -2645,6 +2646,7 @@ document.getElementById('admin-activity-month').value = '';
 document.getElementById('admin-activity-year').value = '';
 document.getElementById('admin-activity-search-employee').value = '';
 document.getElementById('admin-activity-search').value = '';
+document.getElementById('admin-activity-search-dept').value = '';
 activitySortColumn = null;
 activitySortDirection = 'asc';
 renderAdminActivityRecords();
@@ -2656,11 +2658,13 @@ const monthFilter = document.getElementById('admin-activity-month').value;
 const yearFilter = document.getElementById('admin-activity-year').value;
 const employeeSearch = (document.getElementById('admin-activity-search-employee')?.value || '').toLowerCase().trim();
 const activitySearch = (document.getElementById('admin-activity-search')?.value || '').toLowerCase().trim();
+const deptSearch = (document.getElementById('admin-activity-search-dept')?.value || '').toLowerCase().trim();
 let filtered = employeeActivities;
 if(monthFilter) filtered = filtered.filter(r => r.month === parseInt(monthFilter));
 if(yearFilter) filtered = filtered.filter(r => r.year === parseInt(yearFilter));
 if(employeeSearch) filtered = filtered.filter(r => r.employeeName.toLowerCase().includes(employeeSearch) || r.employeeId.toLowerCase().includes(employeeSearch));
 if(activitySearch) filtered = filtered.filter(r => r.activityName.toLowerCase().includes(activitySearch));
+if(deptSearch) filtered = filtered.filter(r => (r.employeeDept || '').toLowerCase().includes(deptSearch));
 if (activitySortColumn) {
 filtered.sort((a, b) => {
 let valA = a[activitySortColumn];
@@ -2687,11 +2691,13 @@ const monthFilter = document.getElementById('admin-activity-month').value;
 const yearFilter = document.getElementById('admin-activity-year').value;
 const employeeSearch = (document.getElementById('admin-activity-search-employee')?.value || '').toLowerCase().trim();
 const activitySearch = (document.getElementById('admin-activity-search')?.value || '').toLowerCase().trim();
+const deptSearch = (document.getElementById('admin-activity-search-dept')?.value || '').toLowerCase().trim();
 let filtered = employeeActivities;
 if (monthFilter !== '') filtered = filtered.filter(r => r.month === parseInt(monthFilter));
 if (yearFilter !== '') filtered = filtered.filter(r => r.year === parseInt(yearFilter));
 if(employeeSearch) filtered = filtered.filter(r => r.employeeName.toLowerCase().includes(employeeSearch) || r.employeeId.toLowerCase().includes(employeeSearch));
 if(activitySearch) filtered = filtered.filter(r => r.activityName.toLowerCase().includes(activitySearch));
+if(deptSearch) filtered = filtered.filter(r => (r.employeeDept || '').toLowerCase().includes(deptSearch));
 filtered.sort((a,b) => b.createdAt - a.createdAt);
 const exportData = filtered.map(r => ({
 'Date': r.activityDate ? new Date(r.activityDate).toLocaleDateString() : 'N/A',
