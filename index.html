@@ -6,7 +6,6 @@
 <title>Employee Rewards Platform</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -673,7 +672,6 @@ th,td{padding:10px 12px;}
 <button class="nav-btn hidden" id="nav-approvals" onclick="switchTab('approvals',this)">✅ Approvals</button>
 <button class="nav-btn hidden" id="nav-reports" onclick="switchTab('reports',this)">📊 Reports</button>
 <button class="nav-btn hidden" id="nav-expiry-preview" onclick="switchTab('expiry-preview',this)">⏰ Expiry Preview</button>
-<button class="nav-btn hidden" id="nav-active-sessions" onclick="switchTab('active-sessions',this)">🖥️ Active Sessions</button>
 <button class="nav-btn hidden" id="nav-backup" onclick="switchTab('backup',this)">💾 Backup</button>
 <button class="nav-btn" id="nav-login" onclick="showLogin()">🔐 Login</button>
 <button class="nav-btn" id="nav-admin-btn" onclick="showAdminLogin()">⚙️ Admin</button>
@@ -801,7 +799,6 @@ th,td{padding:10px 12px;}
 <div id="tab-my-requests" class="tab-content">
 <div class="card">
 <h2> My Reward Requests</h2>
-<p style="color:var(--text-muted);margin-bottom:16px;">To cancel an approved voucher, send a cancellation request. Points come back only after the admin approves it.</p>
 <div id="my-requests-list"></div>
 </div>
 </div>
@@ -988,7 +985,6 @@ th,td{padding:10px 12px;}
 <div class="form-group"><label>Filter by Year</label><select id="admin-activity-year" onchange="renderAdminActivityRecords()"><option value="">All Years</option><option value="2024">2024</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option></select></div>
 <div class="form-group"><label>Search Employee</label><input type="text" id="admin-activity-search-employee" placeholder="🔍 Search by employee name..." oninput="renderAdminActivityRecords()" style="min-width:220px;"></div>
 <div class="form-group"><label>Search Activity</label><input type="text" id="admin-activity-search" placeholder="🔍 Search by activity name..." oninput="renderAdminActivityRecords()" style="min-width:220px;"></div>
-<div class="form-group" style="flex:0 1 210px;"><label>Search Department</label><input type="text" id="admin-activity-search-dept" placeholder="🔍 Search by department..." oninput="renderAdminActivityRecords()" style="min-width:180px;"></div>
 <button class="btn btn-outline btn-sm" onclick="resetActivityFilters()">🔄 Reset Filters</button>
 </div>
 <div class="table-wrap">
@@ -1107,11 +1103,6 @@ th,td{padding:10px 12px;}
 <h2>✅ Reward Request Approvals</h2>
 <div class="item-list" id="approvals-list"></div>
 </div>
-<div class="card" style="margin-top:20px;">
-<h2>↩️ Voucher Cancellation Requests</h2>
-<p style="color:var(--text-muted);margin-bottom:16px;">An employee has asked to cancel an approved voucher. Points go back to the employee only when you approve.</p>
-<div class="item-list" id="cancel-requests-list"></div>
-</div>
 </div>
 <!-- ADMIN: REPORTS TAB -->
 <div id="tab-reports" class="tab-content">
@@ -1187,19 +1178,6 @@ th,td{padding:10px 12px;}
 <p style="color:var(--text-muted);margin-bottom:18px;">Rule: when points are spent, expiring points are used first, then carried-forward points. Unspent expiring points are removed automatically on 1 January (shown in history as EXPIRED). Carried-forward points never expire. This table shows what would be removed at the next 31 December. Nothing is changed by viewing this page.</p>
 <div id="expiry-preview-summary" style="margin-bottom:14px;font-weight:600;"></div>
 <div style="overflow-x:auto;"><table><thead><tr><th>Employee</th><th>ID</th><th>Current Points</th><th>Carried Forward</th><th>Will Expire</th><th>Balance After</th></tr></thead><tbody id="expiry-preview-tbody"></tbody></table></div>
-</div>
-</div>
-<div id="tab-active-sessions" class="tab-content">
-<div class="card">
-<h2>🖥️ Active Sessions</h2>
-<p style="color:var(--text-muted);margin-bottom:18px;">Every admin login that is open right now, one row each. End closes that session straight away and sends the person using it back to the login screen. A session that has not checked in for 20 minutes drops off this list by itself. Nothing else in your data is changed here.</p>
-<div class="filter-row" style="margin-bottom:18px;">
-<button class="btn btn-primary btn-sm" onclick="renderActiveSessions()">🔄 Refresh</button>
-<button class="btn btn-danger btn-sm" onclick="endOtherSessions()">⛔ End All Others</button>
-<span id="sessions-summary" style="align-self:center;color:var(--text-muted);font-size:0.88rem;"></span>
-</div>
-<div style="overflow-x:auto;"><table><thead><tr><th>Device</th><th>Login Time</th><th>Last Active</th><th style="text-align:right;">Action</th></tr></thead><tbody id="sessions-tbody"></tbody></table></div>
-<div id="sessions-note" style="display:none;margin-top:14px;color:var(--text-muted);font-size:0.86rem;line-height:1.5;"></div>
 </div>
 </div>
 <div id="tab-backup" class="tab-content">
@@ -1294,7 +1272,6 @@ th,td{padding:10px 12px;}
 <div id="apply-behalf-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">🎁 Apply on Behalf of Employee</h2><div class="form-group"><label>Select Employee *</label><select id="behalf-employee-select"></select></div><div class="form-group"><label>Select Service *</label><select id="behalf-service-select"></select></div><div id="behalf-service-details" style="background:#f8fafc;padding:15px;border-radius:8px;margin-bottom:15px;display:none;"></div><button class="btn btn-warning btn-full" onclick="confirmApplyBehalf()">🎟️ Generate Voucher</button><button class="btn btn-outline btn-full" onclick="closeModal('apply-behalf-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <div id="edit-activity-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">✏️ Edit Activity Record</h2><input type="hidden" id="edit-activity-record-id"><div class="form-group"><label>Activity Date *</label><input type="date" id="edit-activity-date"></div><div class="form-group"><label>Employee Name *</label><input type="text" id="edit-employee-name"></div><div class="form-group"><label>Employee ID *</label><input type="text" id="edit-employee-id"></div><div class="form-group"><label>Activity Name *</label><input type="text" id="edit-activity-name"></div><div class="form-group"><label>Points *</label><input type="number" id="edit-activity-points" min="0"></div><div class="form-group"><label>Remarks</label><textarea id="edit-activity-remarks"></textarea></div><button class="btn btn-success btn-full" onclick="saveEditedActivityRecord()">💾 Save Changes</button><button class="btn btn-outline btn-full" onclick="closeModal('edit-activity-modal')" style="margin-top:10px;">Cancel</button></div></div>
 
-<div id="admin-login-modal" class="modal"><div class="modal-content"><h2 style="color:var(--brand);margin-bottom:20px;">⚙️ Admin Login</h2><div class="form-group"><label>Password</label><input type="password" id="admin-login-password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter') adminLoginSubmit()"></div><div id="admin-login-error" style="display:none;background:var(--danger-light);border:1px solid #fca5a5;color:#991b1b;border-radius:var(--radius);padding:12px 14px;font-size:0.88rem;margin-bottom:14px;line-height:1.45;"></div><button class="btn btn-primary btn-full" id="admin-login-btn" onclick="adminLoginSubmit()">Login</button><button class="btn btn-outline btn-full" onclick="closeModal('admin-login-modal')" style="margin-top:10px;">Cancel</button></div></div>
 <!-- EMPLOYEE PROFILE MODAL -->
 <div id="employee-profile-modal" class="modal">
 <div class="modal-content modal-lg">
@@ -1396,8 +1373,6 @@ measurementId: "G-PXEGXGEM5C"
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
-const auth = firebase.auth();
-const ADMIN_EMAIL = 'ravindra00737@gmail.com';
 // ============ GLOBAL STATE ============
 let currentUser = null;
 let isAdmin = false;
@@ -1655,7 +1630,6 @@ if(tab === 'my-requests' && currentUser) renderMyRequests();
 if(tab === 'transactions' && currentUser) renderEmployeeTransactions();
 if(tab === 'dashboard') updateDashboardStats();
 if(tab === 'expiry-preview' && isAdmin) renderExpiryPreview();
-if(tab === 'active-sessions' && isAdmin) renderActiveSessions();
 if(tab === 'employee-points' && isAdmin) renderAdminActivityRecords();
 if(tab === 'admin-activities' && isAdmin) renderActivities();
 if(tab === 'admin-services' && isAdmin) renderServices();
@@ -1689,12 +1663,11 @@ selectedSignupEmployee = null;
 }
 function showForgotPassword() { document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); document.getElementById('tab-forgot').classList.add('active'); }
 function updateNavVisibility() {
-updateApprovalsBadge();
 const isLoggedIn = currentUser !== null;
 const isAdminMode = isAdmin;
-['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-active-sessions','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
+['nav-points','nav-history','nav-activities','nav-services','nav-available','nav-my-requests','nav-transactions','nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup','nav-login','user-info'].forEach(id => { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('show-mobile'); });
 if(isAdminMode) {
-['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-active-sessions','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
+['nav-dashboard','nav-branding','nav-employee-points','nav-admin-activities','nav-admin-services','nav-employees','nav-vouchers','nav-approvals','nav-reports','nav-expiry-preview','nav-backup'].forEach(id => { document.getElementById(id).classList.remove('hidden'); });
 document.getElementById('nav-login').classList.remove('hidden');
 document.getElementById('nav-login').innerText = '👤 Employee Login';
 } else if(isLoggedIn) {
@@ -1707,79 +1680,20 @@ document.getElementById('nav-login').innerText = '🔐 Login';
 }
 }
 // ============ AUTH ============
-// Passwords are stored as: sha256$<salt>$<hash>
-// salt = 16 random bytes as hex; hash = SHA-256(salt + ":" + password) as hex.
-// Older records may still hold btoa(password) or the password itself.
-const PASSWORD_HASH_PREFIX = 'sha256$';
-function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
-function randomSaltHex() { const b = new Uint8Array(16); window.crypto.getRandomValues(b); return bytesToHex(b); }
-async function sha256Hex(text) {
-if(!window.crypto || !window.crypto.subtle) throw new Error('Secure password hashing needs the page opened over https (or localhost).');
-const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-return bytesToHex(new Uint8Array(digest));
-}
-async function hashPassword(password, saltHex) {
-const salt = saltHex || randomSaltHex();
-return PASSWORD_HASH_PREFIX + salt + '$' + await sha256Hex(salt + ':' + password);
-}
-function isHashedPassword(stored) { return typeof stored === 'string' && stored.indexOf(PASSWORD_HASH_PREFIX) === 0; }
-function normId(v) {
-const raw = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-const stripped = raw.replace(/^0+/, '');
-return stripped || raw;
-}
-function initialPassword(employeeId) {
-let pw = ('ss' + normId(employeeId)).toLowerCase();
-while(pw.length < 6) pw += '0';
-return pw;
-}
-async function verifyPassword(stored, password) {
-if(!stored) return false;
-if(isHashedPassword(stored)) {
-const parts = stored.split('$');
-if(parts.length !== 3) return false;
-return (await hashPassword(password, parts[1])) === stored;
-}
-// Older records may hold btoa(password) or the password itself. Both are still
-// accepted so nobody is locked out; a successful match upgrades the record.
-try { if(stored === btoa(password)) return true; } catch(e) {}
-return stored === password;
-}
 function employeeLogin() {
 const empId = document.getElementById('login-empid').value.trim();
 const password = document.getElementById('login-password').value;
 if(!empId || !password) return showAlert('Please fill all fields', 'error');
 const inactiveMsg = document.getElementById('login-inactive-msg');
 inactiveMsg.style.display = 'none';
-db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', async snap => {
-const rows = [];
-snap.forEach(child => rows.push({id: child.key, data: child.val() || {}}));
+db.ref('loyalty/employees').orderByChild('employeeId').equalTo(empId).once('value', snap => {
 let found = null;
 let employeeKey = null;
-let legacyMatch = false;
-try {
-for(const row of rows) {
-if(!row.data.password) continue;
-if(await verifyPassword(row.data.password, password)) { found = {id: row.id, ...row.data}; employeeKey = row.id; legacyMatch = !isHashedPassword(row.data.password); break; }
-}
-} catch(err) {
-return showAlert('Could not check the password: ' + err.message, 'error');
-}
-if(!found) {
-for(const row of rows) {
-if(row.data.password) continue;
-const legacy = initialPassword(row.data.employeeId);
-if(legacy && password === legacy) { found = {id: row.id, ...row.data}; employeeKey = row.id; legacyMatch = true; break; }
-}
-}
+snap.forEach(child => {
+const data = child.val();
+if(data.password === btoa(password)) { found = {id: child.key, ...data}; employeeKey = child.key; }
+});
 if(found) {
-if(legacyMatch) {
-try {
-const upgraded = await hashPassword(password);
-found.password = upgraded;
-db.ref('loyalty/employees/' + employeeKey + '/password').set(upgraded).catch(() => {});
-} catch(e) {}
-}
 if(isEmployeeInactive(found)) {
 inactiveMsg.innerHTML = '<strong>This account is inactive.</strong><br>Your profile and points are kept on record, but inactive employees cannot sign in. Please contact HR if you think this is a mistake.';
 inactiveMsg.style.display = 'block';
@@ -1870,223 +1784,10 @@ showAlert('Password reset successfully! Please login.', 'success');
 showLogin();
 });
 }
-function onLoginSuccess() { updateNavVisibility(); startIdleTimer(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
-function logout() { clearIdleTimer(); stopSessionTracking(true); currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
-function logoutAdmin() { clearIdleTimer(); const pending = stopSessionTracking(true); isAdmin = false; signOutAfterWrite(pending); updateNavVisibility(); }
-// ============ IDLE AUTO LOGOUT ============
-const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
-let idleTimer = null;
-let noticeShown = false;
-function isSessionOpen() { return isAdmin || currentUser !== null; }
-function clearIdleTimer() { if (idleTimer !== null) { clearTimeout(idleTimer); idleTimer = null; } }
-function startIdleTimer() { clearIdleTimer(); if (!isSessionOpen()) return; idleTimer = setTimeout(idleLogout, IDLE_TIMEOUT_MS); }
-function hideNotice() { noticeShown = false; const el = document.getElementById('alert-info'); if (el) el.style.display = 'none'; }
-function showNotice(text) { const el = document.getElementById('alert-info'); if (!el) return; el.innerText = text; el.style.display = 'block'; noticeShown = true; }
-function showIdleNotice() { showNotice('You were logged out because the page was idle for 15 minutes.'); }
-function idleLogout() {
-idleTimer = null;
-if (!isSessionOpen()) return;
-if (isAdmin) logoutAdmin();
-logout();
-document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
-showIdleNotice();
-}
-function idleActivity() {
-if (noticeShown) hideNotice();
-if (isSessionOpen()) startIdleTimer();
-}
-['click','touchstart','keydown','scroll','wheel'].forEach(evt => document.addEventListener(evt, idleActivity, { capture: true, passive: true }));
-// ============ ACTIVE SESSIONS (admin only) ============
-const SESSION_HEARTBEAT_MS = 60 * 1000;
-const SESSION_CHECK_MS = 30 * 1000;
-const SESSION_STALE_MS = 20 * 60 * 1000;
-const SESSION_ENDED_KEEP_MS = 2 * 60 * 1000;
-let sessionId = null;
-let sessionRegistered = false;
-let sessionHeartbeatTimer = null;
-let sessionCheckTimer = null;
-function newSessionId() { return 's' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
-function deviceLabel() {
-const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
-let os = 'Unknown device';
-if (/Windows/.test(ua)) os = 'Windows';
-else if (/Android/.test(ua)) os = 'Android';
-else if (/iPhone|iPad|iPod/.test(ua)) os = 'iPhone/iPad';
-else if (/Mac OS X|Macintosh/.test(ua)) os = 'Mac';
-else if (/Linux/.test(ua)) os = 'Linux';
-let br = 'Browser';
-if (/Edg\//.test(ua)) br = 'Edge';
-else if (/OPR\/|Opera/.test(ua)) br = 'Opera';
-else if (/SamsungBrowser/.test(ua)) br = 'Samsung Internet';
-else if (/Firefox\//.test(ua)) br = 'Firefox';
-else if (/Chrome\//.test(ua)) br = 'Chrome';
-else if (/Safari\//.test(ua)) br = 'Safari';
-return br + ' on ' + os;
-}
-function startSessionTracking() {
-startIdleTimer();
-if (!isAdmin) return;
-stopSessionTimers();
-sessionId = newSessionId();
-sessionRegistered = false;
-const sid = sessionId;
-const now = Date.now();
-const rec = { device: deviceLabel(), loginAt: now, lastActive: now, ended: false };
-const onOk = () => { if (sid !== sessionId) return; sessionRegistered = true; startSessionTimers(); };
-const onFail = () => { if (sid === sessionId) sessionRegistered = false; };
-db.ref('loyalty/sessions/' + sid).set(rec).then(onOk).catch(() => {
-setTimeout(() => { if (sid !== sessionId || sessionRegistered) return; db.ref('loyalty/sessions/' + sid).set(rec).then(onOk).catch(onFail); }, 1500);
-});
-}
-function stopSessionTimers() {
-if (sessionHeartbeatTimer !== null) { clearInterval(sessionHeartbeatTimer); sessionHeartbeatTimer = null; }
-if (sessionCheckTimer !== null) { clearInterval(sessionCheckTimer); sessionCheckTimer = null; }
-}
-function startSessionTimers() {
-stopSessionTimers();
-sessionHeartbeatTimer = setInterval(sessionHeartbeatTick, SESSION_HEARTBEAT_MS);
-sessionCheckTimer = setInterval(sessionCheckTick, SESSION_CHECK_MS);
-}
-function sessionHeartbeatTick() {
-if (!isAdmin || !sessionId || !sessionRegistered) return;
-db.ref('loyalty/sessions/' + sessionId + '/lastActive').set(Date.now()).catch(() => {});
-}
-function sessionCheckTick() {
-if (!isAdmin || !sessionId || !sessionRegistered) return;
-const sid = sessionId;
-db.ref('loyalty/sessions/' + sid).once('value').then(snap => {
-if (sid !== sessionId || !isAdmin) return;
-const v = snap.val();
-if (!v || v.ended) endSessionFromAdmin();
-}).catch(() => {});
-}
-function stopSessionTracking(removeRecord) {
-stopSessionTimers();
-const sid = sessionId;
-sessionId = null;
-sessionRegistered = false;
-if (!removeRecord || !sid) return null;
-try { return db.ref('loyalty/sessions/' + sid).remove(); } catch (e) { return null; }
-}
-function signOutAfterWrite(pending) {
-let done = false;
-let guard = null;
-const go = () => {
-if (done) return;
-done = true;
-if (guard !== null) { clearTimeout(guard); guard = null; }
-if (isAdmin) return;
-if (auth.currentUser) auth.signOut().catch(() => {});
-};
-if (pending && typeof pending.then === 'function') { pending.then(go).catch(go); guard = setTimeout(go, 2500); } else { go(); }
-}
-function endSessionFromAdmin() {
-const wasAdmin = isAdmin;
-const pending = stopSessionTracking(true);
-clearIdleTimer();
-if (wasAdmin) { isAdmin = false; signOutAfterWrite(pending); }
-currentUser = null;
-document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
-document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-document.getElementById('tab-login').classList.add('active');
-updateNavVisibility();
-['login-empid','login-password'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-showNotice('Your session was ended from the admin panel. Please log in again.');
-}
-function sessionTimeText(ts) { const n = Number(ts); if (!n) return '-'; return new Date(n).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
-function sessionAgoText(ts) { const n = Number(ts); if (!n) return '-'; const m = Math.floor((Date.now() - n) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); return h + ' h ' + (m % 60) + ' min ago'; }
-function renderActiveSessions() {
-const tbody = document.getElementById('sessions-tbody');
-if (!tbody) return;
-const note = document.getElementById('sessions-note');
-const summary = document.getElementById('sessions-summary');
-tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Loading...</td></tr>';
-db.ref('loyalty/sessions').once('value').then(snap => {
-const now = Date.now();
-const rows = [];
-const drop = {};
-snap.forEach(child => {
-const v = child.val() || {};
-const id = child.key;
-const last = Number(v.lastActive) || Number(v.loginAt) || 0;
-if (v.ended) { if (now - (Number(v.endedAt) || last) > SESSION_ENDED_KEEP_MS) drop['loyalty/sessions/' + id] = null; return; }
-if (!last || now - last > SESSION_STALE_MS) { drop['loyalty/sessions/' + id] = null; return; }
-rows.push({ id: id, device: v.device || 'Unknown device', loginAt: Number(v.loginAt) || 0, lastActive: last });
-});
-if (Object.keys(drop).length) db.ref().update(drop).catch(() => {});
-rows.sort((a, b) => b.loginAt - a.loginAt);
-tbody.innerHTML = rows.length ? rows.map(s => {
-const mine = (s.id === sessionId);
-return '<tr><td>' + s.device + (mine ? ' <small style="color:var(--brand);font-weight:700;">(this session)</small>' : '') + '</td><td>' + sessionTimeText(s.loginAt) + '</td><td>' + sessionAgoText(s.lastActive) + '</td><td style="text-align:right;"><button class="btn btn-danger btn-sm" onclick="endSession(\'' + s.id + '\')">End</button></td></tr>';
-}).join('') : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">No admin sessions are logged in</td></tr>';
-if (summary) summary.innerText = rows.length + ' admin session' + (rows.length === 1 ? '' : 's') + ' logged in';
-if (note) { note.style.display = 'none'; note.innerText = ''; }
-}).catch(() => {
-tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Could not read the session list</td></tr>';
-if (summary) summary.innerText = '';
-if (note) { note.style.display = 'block'; note.innerText = 'The database is not accepting session records yet. Add the sessions rule in Firebase, publish it, then press Refresh.'; }
-});
-}
-function endSession(id) {
-if (!id) return;
-if (id === sessionId) { logoutAdmin(); showLogin(); return; }
-db.ref('loyalty/sessions/' + id).update({ ended: true, endedAt: Date.now() }).then(() => { showAlert('Session ended', 'success'); renderActiveSessions(); }).catch(err => { showAlert('Could not end that session: ' + ((err && err.message) ? err.message : 'unknown error'), 'error'); });
-}
-function endOtherSessions() {
-db.ref('loyalty/sessions').once('value').then(snap => {
-const now = Date.now();
-const updates = {};
-let n = 0;
-snap.forEach(child => {
-if (child.key === sessionId) return;
-const v = child.val() || {};
-if (v.ended) return;
-updates['loyalty/sessions/' + child.key + '/ended'] = true;
-updates['loyalty/sessions/' + child.key + '/endedAt'] = now;
-n++;
-});
-if (!n) { showAlert('No other admin sessions to end', 'info'); return; }
-db.ref().update(updates).then(() => { showAlert('Ended ' + n + ' other session(s)', 'success'); renderActiveSessions(); }).catch(err => { showAlert('Could not end the sessions: ' + ((err && err.message) ? err.message : 'unknown error'), 'error'); });
-}).catch(() => { showAlert('Could not read the session list', 'error'); });
-}
-function showAdminLogin() {
-const modal = document.getElementById('admin-login-modal');
-if(!modal) return;
-document.getElementById('admin-login-password').value = '';
-document.getElementById('admin-login-error').style.display = 'none';
-modal.classList.add('active');
-setTimeout(() => { const el = document.getElementById('admin-login-password'); if(el) el.focus(); }, 120);
-}
-function adminLoginSubmit() {
-const passwordEl = document.getElementById('admin-login-password');
-const errorEl = document.getElementById('admin-login-error');
-const buttonEl = document.getElementById('admin-login-btn');
-const password = passwordEl.value;
-if(!password) { errorEl.innerText = 'Please enter the admin password.'; errorEl.style.display = 'block'; return; }
-errorEl.style.display = 'none';
-buttonEl.disabled = true; buttonEl.innerText = 'Checking...';
-auth.signInWithEmailAndPassword(ADMIN_EMAIL, password).then(() => {
-isAdmin = true; currentUser = null;
-passwordEl.value = '';
-buttonEl.disabled = false; buttonEl.innerText = 'Login';
-closeModal('admin-login-modal');
-updateNavVisibility();
-startSessionTracking();
-switchTab('dashboard', document.getElementById('nav-dashboard'));
-}).catch(err => {
-buttonEl.disabled = false; buttonEl.innerText = 'Login';
-passwordEl.value = '';
-const code = (err && err.code) || '';
-let msg = 'Invalid password!';
-if(code === 'auth/too-many-requests') msg = 'Too many attempts. Please wait a few minutes and try again.';
-else if(code === 'auth/user-not-found') msg = 'The admin account does not exist in Firebase yet. Create it in the Firebase console first.';
-else if(code === 'auth/operation-not-allowed') msg = 'Email/password sign-in is not switched on in Firebase Authentication.';
-else if(code === 'auth/network-request-failed') msg = 'Network problem. Please check your internet and try again.';
-else if(code === 'auth/invalid-email') msg = 'The admin account email is not valid.';
-errorEl.innerText = msg;
-errorEl.style.display = 'block';
-});
-}
+function onLoginSuccess() { updateNavVisibility(); if(!isAdmin) switchTab('points', document.getElementById('nav-points')); }
+function logout() { currentUser = null; isAdmin = false; updateNavVisibility(); showLogin(); ['login-empid','login-password'].forEach(id => document.getElementById(id).value = ''); }
+function logoutAdmin() { isAdmin = false; updateNavVisibility(); }
+function showAdminLogin() { const password = prompt('Enter admin password:'); if(password === '872171') { isAdmin = true; currentUser = null; updateNavVisibility(); switchTab('dashboard', document.getElementById('nav-dashboard')); } else if(password) { showAlert('Invalid password!', 'error'); } }
 function closeModal(id) { document.getElementById(id).classList.remove('active'); if(id === 'employee-profile-modal') currentProfileEmployee = null; }
 // ============ BRANDING ============
 function saveBranding() {
@@ -2119,30 +1820,14 @@ applyBranding();
 const EXPIRY_START_YEAR = 2026;
 const expiryFlags = {emp:false, act:false, tx:false};
 const expiryInFlight = {};
-const EXPIRY_NEVER_LIST = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero - nominee','sustainability hero - winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up','host nomination of the month','nominated sustainability hero','sustainability hero winner','leader nomination of the quarter'];
-function normPhrase(v) { return String(v == null ? '' : v).toLowerCase().replace(/[\u2013\u2014]/g, '-').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
-function activityByName(name) { const n = normPhrase(name); if(!n) return null; return activities.find(a => normPhrase(a.name) === n) || null; }
-function activityNeverByName(name) {
-const act = activityByName(name);
-if(act && act.expiryType) return act.expiryType === 'never';
-const n = normPhrase(name);
-return EXPIRY_NEVER_LIST.some(a => n.indexOf(normPhrase(a)) !== -1);
-}
-// The activity's own setting in Activity Setup decides. A stored neverExpires:false no longer overrides it.
-function recNever(r) {
-const act = activityByName(r.activityName);
-if(act && act.expiryType === 'never') return true;
-if(r.neverExpires === true) return true;
-if(act && act.expiryType === 'date') return false;
-const n = normPhrase(r.activityName);
-return EXPIRY_NEVER_LIST.some(a => n.indexOf(normPhrase(a)) !== -1);
-}
+const EXPIRY_NEVER_LIST = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
+function recNever(r) { if(r.neverExpires === true) return true; if(r.neverExpires === false) return false; return EXPIRY_NEVER_LIST.some(a => String(r.activityName || '').toLowerCase().includes(a)); }
 function recExpiryYear(r) { if(r.expiryDate) { const y = parseInt(String(r.expiryDate).slice(0,4)); if(y) return y; } const y2 = Number(r.year); if(y2) return y2; return new Date(r.activityDate || r.createdAt || Date.now()).getFullYear(); }
 // Replays the employee's history in time order. Spending uses expiring lots first (oldest year first), then carry-forward.
 function buildLedger(emp) {
 const ev = [];
-employeeActivities.filter(r => normId(r.employeeId) === normId(emp.employeeId)).forEach(r => ev.push({t: Number(r.createdAt) || new Date(r.activityDate || 0).getTime() || 0, k: 'earn', p: Number(r.points) || 0, never: recNever(r), y: recExpiryYear(r)}));
-transactions.filter(x => normId(x.employeeId) === normId(emp.employeeId) && (x.type === 'spend' || x.type === 'cancel')).forEach(x => ev.push({t: Number(x.timestamp) || 0, k: x.type, p: Math.abs(Number(x.points) || 0)}));
+employeeActivities.filter(r => String(r.employeeId) === String(emp.employeeId)).forEach(r => ev.push({t: Number(r.createdAt) || new Date(r.activityDate || 0).getTime() || 0, k: 'earn', p: Number(r.points) || 0, never: recNever(r), y: recExpiryYear(r)}));
+transactions.filter(x => String(x.employeeId) === String(emp.employeeId) && (x.type === 'spend' || x.type === 'cancel')).forEach(x => ev.push({t: Number(x.timestamp) || 0, k: x.type, p: Math.abs(Number(x.points) || 0)}));
 const ey = emp.expiredYears || {};
 Object.keys(ey).forEach(y => ev.push({t: Number((ey[y] || {}).ts) || 0, k: 'expire', y: Number(y)}));
 ev.sort((a,b) => a.t - b.t);
@@ -2377,7 +2062,7 @@ expiryDate = `${year}-12-31`;
 neverExpires = false;
 }
 } else {
-neverExpires = activityNeverByName(activityName);
+neverExpires = NEVER_EXPIRE_ACTIVITIES.some(a => activityName.toLowerCase().includes(a));
 }
 const activityRecord = {
 employeeId: empId,
@@ -2470,7 +2155,7 @@ else {
 const dateObj = new Date(activityDate); const month = dateObj.getMonth() + 1; const year = dateObj.getFullYear();
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const NEVER_EXPIRE_ACTIVITIES = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-const neverExpires = activityNeverByName(activityName);
+const neverExpires = NEVER_EXPIRE_ACTIVITIES.some(a => String(activityName).toLowerCase().includes(a));
 const activityRecord = { employeeId: String(empId), employeeName: String(empName), employeeDept: emp.department || '', activityName: String(activityName), points: points, activityDate: String(activityDate), month: month, monthName: monthNames[month - 1], year: year, remarks: String(remarks), addedBy: 'admin-bulk', createdAt: Date.now(), neverExpires: neverExpires };
 db.ref('loyalty/employeeActivities').push(activityRecord);
 const newPoints = (emp.points || 0) + points; const newTotalEarned = (emp.totalEarned || 0) + points;
@@ -2574,7 +2259,7 @@ const month = dateObj.getMonth() + 1;
 const year = dateObj.getFullYear();
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const neverExpiresList = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-const neverExpires = activityNeverByName(activityName);
+const neverExpires = neverExpiresList.some(a => activityName.toLowerCase().includes(a));
 let successCount = 0;
 let errorCount = 0;
 const promises = bulkSelectedEmployees.map(emp => {
@@ -2653,7 +2338,6 @@ document.getElementById('admin-activity-month').value = '';
 document.getElementById('admin-activity-year').value = '';
 document.getElementById('admin-activity-search-employee').value = '';
 document.getElementById('admin-activity-search').value = '';
-document.getElementById('admin-activity-search-dept').value = '';
 activitySortColumn = null;
 activitySortDirection = 'asc';
 renderAdminActivityRecords();
@@ -2665,13 +2349,11 @@ const monthFilter = document.getElementById('admin-activity-month').value;
 const yearFilter = document.getElementById('admin-activity-year').value;
 const employeeSearch = (document.getElementById('admin-activity-search-employee')?.value || '').toLowerCase().trim();
 const activitySearch = (document.getElementById('admin-activity-search')?.value || '').toLowerCase().trim();
-const deptSearch = (document.getElementById('admin-activity-search-dept')?.value || '').toLowerCase().trim();
 let filtered = employeeActivities;
 if(monthFilter) filtered = filtered.filter(r => r.month === parseInt(monthFilter));
 if(yearFilter) filtered = filtered.filter(r => r.year === parseInt(yearFilter));
 if(employeeSearch) filtered = filtered.filter(r => r.employeeName.toLowerCase().includes(employeeSearch) || r.employeeId.toLowerCase().includes(employeeSearch));
 if(activitySearch) filtered = filtered.filter(r => r.activityName.toLowerCase().includes(activitySearch));
-if(deptSearch) filtered = filtered.filter(r => (r.employeeDept || '').toLowerCase().includes(deptSearch));
 if (activitySortColumn) {
 filtered.sort((a, b) => {
 let valA = a[activitySortColumn];
@@ -2698,13 +2380,11 @@ const monthFilter = document.getElementById('admin-activity-month').value;
 const yearFilter = document.getElementById('admin-activity-year').value;
 const employeeSearch = (document.getElementById('admin-activity-search-employee')?.value || '').toLowerCase().trim();
 const activitySearch = (document.getElementById('admin-activity-search')?.value || '').toLowerCase().trim();
-const deptSearch = (document.getElementById('admin-activity-search-dept')?.value || '').toLowerCase().trim();
 let filtered = employeeActivities;
 if (monthFilter !== '') filtered = filtered.filter(r => r.month === parseInt(monthFilter));
 if (yearFilter !== '') filtered = filtered.filter(r => r.year === parseInt(yearFilter));
 if(employeeSearch) filtered = filtered.filter(r => r.employeeName.toLowerCase().includes(employeeSearch) || r.employeeId.toLowerCase().includes(employeeSearch));
 if(activitySearch) filtered = filtered.filter(r => r.activityName.toLowerCase().includes(activitySearch));
-if(deptSearch) filtered = filtered.filter(r => (r.employeeDept || '').toLowerCase().includes(deptSearch));
 filtered.sort((a,b) => b.createdAt - a.createdAt);
 const exportData = filtered.map(r => ({
 'Date': r.activityDate ? new Date(r.activityDate).toLocaleDateString() : 'N/A',
@@ -2761,7 +2441,7 @@ const month = dateObj.getMonth() + 1;
 const year = dateObj.getFullYear();
 const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const NEVER_EXPIRE_ACTIVITIES = ['host of the month','leader of the quarter','host of the year','leader of the year','one year anniversary','two years anniversary','three years anniversary','four years anniversary','five years anniversary','sustainability hero – nominee','sustainability hero – winner','group winner (ss brand)','bio blitz winner','bio blitz runner-up'];
-const neverExpires = activityNeverByName(activityName);
+const neverExpires = NEVER_EXPIRE_ACTIVITIES.some(a => activityName.toLowerCase().includes(a));
 const updatedRecord = {
 employeeId: empId,
 employeeName: empName,
@@ -2890,54 +2570,14 @@ db.ref('loyalty/rewardRequests').push(request).then(() => { showAlert('Request s
 }
 function closeRedeemModal() { document.getElementById('redeem-modal').classList.remove('active'); pendingRedeem = null; }
 // ============ EMPLOYEE: MY REQUESTS ============
-function voucherForRequest(request) {
-if(!request) return null;
-if(request.voucherId) { const v = vouchers.find(x => x.id === request.voucherId); if(v) return v; }
-return vouchers.find(v => v.requestId === request.id) || null;
-}
-function latestCancelRequestFor(requestId) {
-const list = rewardRequests.filter(r => r.kind === 'cancel' && r.requestId === requestId).sort((a,b) => (b.requestedAt || 0) - (a.requestedAt || 0));
-return list.length ? list[0] : null;
-}
 function renderMyRequests() {
 if(!currentUser) return;
-const myRequests = rewardRequests.filter(r => r.employeeId === currentUser.employeeId && r.kind !== 'cancel').sort((a,b) => b.requestedAt - a.requestedAt);
+const myRequests = rewardRequests.filter(r => r.employeeId === currentUser.employeeId).sort((a,b) => b.requestedAt - a.requestedAt);
 const container = document.getElementById('my-requests-list');
 if(myRequests.length === 0) { container.innerHTML = '<p style="text-align:center;padding:30px;color:var(--text-muted);">No reward requests yet.</p>'; return; }
-container.innerHTML = myRequests.map(r => {
-const canDownload = r.status === 'approved' || r.status === 'generated';
-const canCancel = r.status === 'pending';
-const voucher = voucherForRequest(r);
-const cancelReq = latestCancelRequestFor(r.id);
-const voucherClosed = voucher && (voucher.status === 'cancelled' || voucher.status === 'used');
-const canAskCancel = !canCancel && !voucherClosed && (r.status === 'approved' || r.status === 'generated') && (!cancelReq || cancelReq.status === 'cancel-rejected');
-const statusColor = r.status === 'approved' ? 'var(--success)' : (r.status === 'rejected' || r.status === 'cancelled') ? 'var(--danger)' : 'var(--warning)';
-let cancelNote = '';
-if(cancelReq && cancelReq.status === 'cancel-pending') cancelNote = `<small style="color:var(--warning);">⏳ Cancellation requested ${new Date(cancelReq.requestedAt).toLocaleDateString()} • waiting for admin approval</small>`;
-else if(cancelReq && cancelReq.status === 'cancel-approved') cancelNote = `<small style="color:var(--success);">✔️ Cancellation approved by admin ${new Date(cancelReq.reviewedAt || cancelReq.requestedAt).toLocaleDateString()} • ${cancelReq.points} points returned</small>`;
-else if(cancelReq && cancelReq.status === 'cancel-rejected') cancelNote = `<small style="color:var(--danger);">❌ Cancellation rejected by admin${cancelReq.rejectedReason ? ': ' + cancelReq.rejectedReason : ''}</small>`;
-return `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${r.serviceName}</strong><small>${new Date(r.requestedAt).toLocaleDateString()} • ${r.points} points</small><small style="color:${statusColor};">Status: ${r.status.toUpperCase()}</small>${r.rejectedReason ? `<small style="color:var(--danger);">Reason: ${r.rejectedReason}</small>` : ''}${cancelNote}</div><div class="item-actions">${canDownload ? `<button class="btn btn-primary btn-sm" onclick="viewApprovedVoucher('${r.id}')">🎟️ View Voucher</button>` : ''}${canAskCancel ? `<button class="btn btn-warning btn-sm" onclick="requestVoucherCancel('${r.id}')">↩️ Request Cancellation</button>` : ''}${canCancel ? `<button class="btn btn-danger btn-sm" onclick="cancelRequest('${r.id}')">❌ Cancel</button>` : ''}</div></div>`;
-}).join('');
+container.innerHTML = myRequests.map(r => { const statusClass = `status-${r.status}`; const canDownload = r.status === 'approved' || r.status === 'generated'; const canCancel = r.status === 'pending'; return `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${r.serviceName}</strong><small>${new Date(r.requestedAt).toLocaleDateString()} • ${r.points} points</small><small style="color:${r.status === 'approved' ? 'var(--success)' : r.status === 'rejected' ? 'var(--danger)' : 'var(--warning)'};">Status: ${r.status.toUpperCase()}</small>${r.rejectedReason ? `<small style="color:var(--danger);">Reason: ${r.rejectedReason}</small>` : ''}</div><div class="item-actions">${canDownload ? `<button class="btn btn-primary btn-sm" onclick="viewApprovedVoucher('${r.id}')">🎟️ View Voucher</button>` : ''}${canCancel ? `<button class="btn btn-danger btn-sm" onclick="cancelRequest('${r.id}')">❌ Cancel</button>` : ''}</div></div>`}).join('');
 }
-function cancelRequest(requestId) {
-const request = rewardRequests.find(r => r.id === requestId);
-if(request && (request.status === 'approved' || request.status === 'generated' || voucherForRequest(request))) { return requestVoucherCancel(requestId); }
-if(!confirm('Cancel this reward request?')) return;
-db.ref('loyalty/rewardRequests/' + requestId).update({status: 'cancelled', cancelledAt: Date.now()}).then(() => { showAlert('Request cancelled', 'success'); });
-}
-function requestVoucherCancel(requestId) {
-if(!currentUser) return;
-const request = rewardRequests.find(r => r.id === requestId);
-if(!request) return showAlert('Request not found', 'error');
-const voucher = voucherForRequest(request);
-if(voucher && voucher.status === 'cancelled') return showAlert('This voucher is already cancelled', 'error');
-if(voucher && voucher.status === 'used') return showAlert('This voucher has already been used, it cannot be cancelled', 'error');
-const existing = latestCancelRequestFor(requestId);
-if(existing && existing.status === 'cancel-pending') return showAlert('A cancellation request for this voucher is already waiting for admin approval', 'info');
-const points = voucher ? voucher.points : request.points;
-if(!confirm(`Request cancellation of ${voucher ? voucher.serialNo + ' (' + request.serviceName + ')' : request.serviceName}?\n\n${points} points will be returned only after the admin approves.`)) return;
-db.ref('loyalty/rewardRequests').push({ kind: 'cancel', employeeId: request.employeeId, employeeName: request.employeeName, employeeDept: request.employeeDept, requestId: request.id, voucherId: voucher ? voucher.id : (request.voucherId || ''), serialNo: voucher ? voucher.serialNo : '', serviceId: request.serviceId, serviceName: request.serviceName, serviceCategory: request.serviceCategory, points: points, status: 'cancel-pending', requestedAt: Date.now() }).then(() => { showAlert('Cancellation request sent. Points will be returned after the admin approves it.', 'success'); }).catch(err => { showAlert('Could not send the request: ' + err.message, 'error'); });
-}
+function cancelRequest(requestId) { if(!confirm('Cancel this reward request?')) return; db.ref('loyalty/rewardRequests/' + requestId).update({status: 'cancelled', cancelledAt: Date.now()}).then(() => { showAlert('Request cancelled', 'success'); }); }
 function viewApprovedVoucher(requestId) {
 const request = rewardRequests.find(r => r.id === requestId); if(!request) return;
 let voucher = vouchers.find(v => v.requestId === requestId);
@@ -3454,7 +3094,6 @@ const newPoints = (emp.points || 0) + voucher.points; const newTotalSpent = Math
 db.ref('loyalty/employees/' + emp.id).update({points: newPoints, totalSpent: newTotalSpent});
 db.ref('loyalty/transactions').push({ employeeId: voucher.employeeId, employeeName: voucher.employeeName, type: 'cancel', serviceName: voucher.serviceName + ' (Cancelled)', points: voucher.points, runningBalance: newPoints, addedBy: 'admin', timestamp: Date.now() });
 }
-rewardRequests.filter(r => r.kind === 'cancel' && r.status === 'cancel-pending' && (r.voucherId === voucherId || r.requestId === voucher.requestId)).forEach(r => db.ref('loyalty/rewardRequests/' + r.id).update({status: 'cancel-approved', reviewedAt: Date.now(), reviewedBy: 'admin'}));
 showAlert(`Voucher cancelled! ${voucher.points} points refunded.`, 'success');
 }
 function deleteVoucher(voucherId) {
@@ -3491,51 +3130,9 @@ doc.setDrawColor(0, 0, 0); doc.line(120, 240, 190, 240); doc.setFontSize(10); do
 doc.save(`Voucher_${v.serialNo}.pdf`); showAlert('Voucher PDF downloaded!', 'success');
 }
 // ============ ADMIN: APPROVALS ============
-function pendingCancelRequests() {
-return rewardRequests.filter(r => r.kind === 'cancel' && r.status === 'cancel-pending').sort((a,b) => (a.requestedAt || 0) - (b.requestedAt || 0));
-}
-function updateApprovalsBadge() {
-const btn = document.getElementById('nav-approvals');
-if(!btn) return;
-const n = pendingCancelRequests().length;
-btn.innerText = n > 0 ? `✅ Approvals (${n})` : '✅ Approvals';
-}
 function renderApprovals() {
 const pending = rewardRequests.filter(r => r.status === 'pending').sort((a,b) => a.requestedAt - b.requestedAt);
 document.getElementById('approvals-list').innerHTML = pending.length === 0 ? '<p style="text-align:center;padding:30px;color:var(--text-muted);">No pending approvals</p>' : pending.map(r => `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${r.employeeName}</strong><small>${r.employeeDept} • Requested: ${new Date(r.requestedAt).toLocaleString()}</small><small>Service: ${r.serviceName} • ${r.points} points</small></div><div class="item-actions"><button class="btn btn-success btn-sm" onclick="approveRequest('${r.id}')">✅ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectRequest('${r.id}')">❌ Reject</button></div></div>`).join('');
-const cancels = pendingCancelRequests();
-const cancelBox = document.getElementById('cancel-requests-list');
-if(cancelBox) cancelBox.innerHTML = cancels.length === 0 ? '<p style="text-align:center;padding:30px;color:var(--text-muted);">No cancellation requests waiting</p>' : cancels.map(c => {
-const v = c.voucherId ? vouchers.find(x => x.id === c.voucherId) : vouchers.find(x => x.requestId === c.requestId);
-const pts = v ? v.points : c.points;
-return `<div class="item-row" style="padding:18px 20px;"><div class="item-info"><strong>${c.employeeName} (${c.employeeId})</strong><small>${c.employeeDept || '-'} • Requested: ${new Date(c.requestedAt).toLocaleString()}</small><small>Voucher: ${(v && v.serialNo) || c.serialNo || '-'} • ${c.serviceName} • ${pts} points to refund</small></div><div class="item-actions"><button class="btn btn-success btn-sm" onclick="approveCancelRequest('${c.id}')">✅ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectCancelRequest('${c.id}')">❌ Reject</button></div></div>`;
-}).join('');
-updateApprovalsBadge();
-}
-function approveCancelRequest(cancelId) {
-const c = rewardRequests.find(r => r.id === cancelId);
-if(!c || c.status !== 'cancel-pending') return showAlert('Cancellation request not found', 'error');
-const voucher = c.voucherId ? vouchers.find(v => v.id === c.voucherId) : vouchers.find(v => v.requestId === c.requestId);
-if(!voucher) { db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-rejected', rejectedReason: 'Voucher no longer exists', reviewedAt: Date.now(), reviewedBy: 'admin'}); return showAlert('This voucher no longer exists, so the cancellation request was closed. No points were refunded.', 'info'); }
-if(voucher.status === 'cancelled') { db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-approved', reviewedAt: Date.now(), reviewedBy: 'admin'}); return showAlert('This voucher is already cancelled', 'info'); }
-if(!confirm(`Approve cancellation of ${voucher.serialNo}?\n\n${voucher.points} points will be refunded to ${c.employeeName}.`)) return;
-db.ref('loyalty/vouchers/' + voucher.id).update({status: 'cancelled', cancelledAt: Date.now()});
-const emp = employees.find(e => String(e.employeeId) === String(voucher.employeeId));
-if(emp) {
-const newPoints = (emp.points || 0) + voucher.points; const newTotalSpent = Math.max(0, (emp.totalSpent || 0) - voucher.points);
-db.ref('loyalty/employees/' + emp.id).update({points: newPoints, totalSpent: newTotalSpent});
-db.ref('loyalty/transactions').push({ employeeId: voucher.employeeId, employeeName: voucher.employeeName, type: 'cancel', serviceName: voucher.serviceName + ' (Cancelled)', points: voucher.points, runningBalance: newPoints, addedBy: 'admin', timestamp: Date.now() });
-}
-db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-approved', reviewedAt: Date.now(), reviewedBy: 'admin'});
-if(c.requestId) db.ref('loyalty/rewardRequests/' + c.requestId).update({status: 'cancelled', cancelledAt: Date.now(), cancelApprovedAt: Date.now()});
-showAlert(`Cancellation approved. ${voucher.points} points refunded to ${c.employeeName}.`, 'success');
-}
-function rejectCancelRequest(cancelId) {
-const c = rewardRequests.find(r => r.id === cancelId);
-if(!c || c.status !== 'cancel-pending') return showAlert('Cancellation request not found', 'error');
-const reason = prompt('Why are you rejecting this cancellation? (the employee will see this)');
-if(reason === null) return;
-db.ref('loyalty/rewardRequests/' + cancelId).update({status: 'cancel-rejected', rejectedReason: reason || '', reviewedAt: Date.now(), reviewedBy: 'admin'}).then(() => { showAlert('Cancellation rejected. The voucher and points stay as they are.', 'success'); });
 }
 function approveRequest(requestId) {
 const request = rewardRequests.find(r => r.id === requestId); if(!request) return;
