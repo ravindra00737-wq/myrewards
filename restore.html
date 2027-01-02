@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carry-forward points restore - Employee Rewards</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--brand:#0f766e;--brand-light:#14b8a6;--brand-dark:#0d5c56;--brand-50:#f0fdfa;
+--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--subtle:#94a3b8;
+--border:#e2e8f0;--success:#10b981;--success-dark:#059669;--danger:#ef4444;--danger-dark:#dc2626;
+--warning:#f59e0b;--gold-dark:#d97706;--shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px -1px rgba(15,23,42,.05);
+--radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 60px}
+.topbar{background:linear-gradient(135deg,var(--brand-dark),var(--brand-light));color:#fff;padding:18px 0 22px;margin-bottom:22px}
+.topbar .wrap{padding-bottom:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+.topbar .sub{font-size:.85rem;opacity:.9}
+.pill{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card h2{font-size:1rem;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card p{color:var(--muted);font-size:.9rem}
+.card p + p{margin-top:8px}
+.stepnum{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:.8rem;font-weight:800;flex:0 0 24px}
+.hidden{display:none !important}
+label{display:block;font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:6px}
+input[type=password]{width:100%;max-width:340px;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:1rem;font-family:inherit;background:#fff}
+input[type=password]:focus{outline:2px solid var(--brand-light);outline-offset:1px;border-color:var(--brand)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:10px;padding:11px 18px;font-size:.92rem;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .05s ease,opacity .2s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--brand-dark)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover:not(:disabled){background:var(--danger-dark)}
+.btn-ghost{background:#fff;color:var(--brand-dark);border:1px solid var(--border)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.note{font-size:.85rem;color:var(--muted);margin-top:10px}
+.err{color:var(--danger-dark);font-size:.85rem;font-weight:600;margin-top:10px}
+.ok{color:var(--success-dark);font-weight:700}
+.badge{display:inline-block;font-size:.72rem;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.b-ready{background:#e0f2fe;color:#0369a1}
+.b-done{background:#d1fae5;color:#047857}
+.b-skip{background:#f1f5f9;color:#475569}
+.b-work{background:#fef3c7;color:#b45309}
+.b-fail{background:#fee2e2;color:#b91c1c}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:12px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+thead th{background:#f1f5f9;color:#334155;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0}
+tbody td{padding:11px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+tbody tr:nth-child(even){background:#fcfdfe}
+tbody tr.is-done{background:#f0fdf4}
+tbody tr.is-fail{background:#fef2f2}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.id{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.empname{font-weight:700}
+.why{color:var(--muted);font-size:.8rem;line-height:1.45}
+.why div + div{margin-top:2px}
+.why b{color:#334155;font-weight:700}
+.id-inline{display:none}
+.why-mobile{display:none;color:var(--muted);font-size:.78rem;line-height:1.45;margin-top:4px}
+.give{font-weight:800;color:var(--brand-dark)}
+.give-done{font-weight:700;color:var(--success-dark)}
+.drift{font-size:.75rem;color:#b45309;font-weight:600;margin-top:4px}
+tfoot td{padding:12px;font-weight:800;background:#f8fafc;border-top:2px solid var(--border)}
+.log{max-height:200px;overflow-y:auto;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 14px;font-size:.8rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.6;margin-top:14px}
+.log div{white-space:pre-wrap}
+.log .l-ok{color:#6ee7b7}
+.log .l-skip{color:#cbd5e1}
+.log .l-fail{color:#fca5a5}
+.summary{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px 16px;margin-top:14px;font-size:.9rem;color:#065f46;font-weight:600}
+.summary.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.confirm{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:16px;margin-top:14px}
+.confirm p{color:#78350f;font-size:.9rem;margin-bottom:0}
+.foot{color:var(--subtle);font-size:.78rem;text-align:center;margin-top:26px;line-height:1.6}
+.kv{display:flex;gap:6px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:8px}
+.kv span{background:#f1f5f9;border-radius:8px;padding:4px 9px;font-weight:600;color:#334155}
+@media (max-width:760px){
+.wrap{padding:0 12px 50px}
+.card{padding:16px}
+.topbar h1{font-size:1rem}
+/* the table becomes a card list on a phone */
+.tablewrap{border:none;border-radius:0;margin-top:10px;overflow:visible}
+table,tbody,tfoot,tr,td{display:block;width:100%}
+thead{display:none}
+tbody tr{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}
+tbody tr:nth-child(even){background:#fff}
+tbody tr.is-done{background:#f0fdf4;border-color:#a7f3d0}
+tbody tr.is-fail{background:#fef2f2;border-color:#fecaca}
+td{border:none;padding:2px 0;font-size:.9rem}
+td.id{display:none}
+td.cell-emp{padding-bottom:8px;border-bottom:1px dashed #e2e8f0;margin-bottom:8px}
+td.num{display:flex;justify-content:space-between;gap:12px;text-align:right;padding:3px 0}
+td.num::before{content:attr(data-label);color:var(--muted);font-size:.82rem;font-weight:600}
+td.why{display:none}
+.id-inline{display:inline;color:var(--muted);font-weight:600;font-size:.8rem;margin-right:6px}
+.why-mobile{display:block}
+tfoot tr{border:none;border-top:2px solid var(--border);border-radius:0;margin:0;padding:10px 4px;background:#f8fafc}
+tfoot td{display:flex;justify-content:space-between;padding:3px 0}
+tfoot td::before{content:attr(data-label);color:var(--muted);font-size:.82rem;font-weight:600}
+tfoot td.tlabel,tfoot td.blank{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+<div class="wrap">
+<div style="flex:1;min-width:200px;">
+<h1>Carry-forward points restore</h1>
+<div class="sub">Employee Rewards &middot; one-time correction</div>
+</div>
+<span class="pill" id="admin-pill">Admin only</span>
+</div>
+</div>
+
+<div class="wrap">
+
+<!-- LOGIN -->
+<div class="card" id="login-card">
+<h2>Admin login</h2>
+<p>Enter the same admin password you use on the main site.</p>
+<div style="margin-top:14px;">
+<label for="login-password">Admin password</label>
+<input type="password" id="login-password" autocomplete="current-password" placeholder="Password">
+</div>
+<div class="row">
+<button class="btn btn-primary" id="login-btn">Login</button>
+</div>
+<div class="err hidden" id="login-error"></div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+<div class="card">
+<h2>What this page does</h2>
+<p>It gives back the carry-forward points that the 1 January 2027 expiry removed by mistake, for the <strong id="n-emp">35</strong> employees on the list below.</p>
+<p>For each employee it adds the points to their balance and writes one <strong>Carry-forward restored (2026)</strong> line in their history, marked as never expiring, so the next expiry cannot take them again. Their total earned, total spent and 2026 expiry stamp are left exactly as they are.</p>
+<p>Running it twice cannot double anybody's points. Anyone already restored is skipped.</p>
+</div>
+
+<div class="card">
+<h2><span class="stepnum">1</span> Download a backup first</h2>
+<p>The restore stays locked until a backup of the database is on your device.</p>
+<div class="row">
+<button class="btn btn-ghost" id="backup-btn">Download backup</button>
+<span class="note" id="backup-status" style="margin:0;">Not downloaded yet.</span>
+</div>
+<div class="err hidden" id="backup-error"></div>
+</div>
+
+<div class="card">
+<h2><span class="stepnum">2</span> Restore the points</h2>
+<p>Works through the list one employee at a time. If anything fails it stops there and tells you which employee.</p>
+<div class="row">
+<button class="btn btn-danger" id="restore-btn" disabled>Restore points</button>
+<span class="note" id="restore-hint" style="margin:0;">Locked until the backup is downloaded.</span>
+</div>
+
+<div class="confirm hidden" id="confirm-panel">
+<p><strong>Confirm once:</strong> this will add <strong id="c-points">1,135</strong> points to <strong id="c-emp">35</strong> employees and write one history line for each. Your backup is already downloaded. Continue?</p>
+<div class="row">
+<button class="btn btn-danger" id="confirm-yes">Yes, restore the points</button>
+<button class="btn btn-ghost" id="confirm-no">Cancel</button>
+</div>
+</div>
+
+<div class="summary hidden" id="summary"></div>
+<div class="log hidden" id="log"></div>
+</div>
+
+<div class="card">
+<h2>The list</h2>
+<p>Points now are read live from the database. Points to give back come from the prepared list.</p>
+<div class="kv">
+<span id="k-emp">35 employees</span>
+<span id="k-give">1,135 points to give back</span>
+<span id="k-now">160 points held now</span>
+</div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Employee</th>
+<th class="num">Points now</th>
+<th class="num">Give back</th>
+<th class="num">New balance</th>
+<th>Why (never-expire award wrongly expired)</th>
+</tr>
+</thead>
+<tbody id="table-body"></tbody>
+<tfoot id="table-foot"></tfoot>
+</table>
+</div>
+</div>
+
+<div class="foot">
+Prepared 2 January 2027 &middot; 35 employees &middot; 1,135 points<br>
+This page only touches the points it lists. It never deletes anything.
+</div>
+
+</div>
+</div>
+
+<script>
+/* ================= data ================= */
+var DATA = [
+{"id":"61","name":"Anjanbam Thakuri","dept":"F&B Service","base":0,"give":80,"awards":[{"name":"Awarded LQA Star","date":"14 Sep 2026","award":20,"back":20,"orig":100},{"name":"The host awarded as host of the month","date":"18 Nov 2026","award":60,"back":60,"orig":60}]},
+{"id":"164","name":"Vishmbher Singh Chhundawat","dept":"Front Office","base":0,"give":80,"awards":[{"name":"The host awarded as host of the month","date":"14 Sep 2026","award":20,"back":20,"orig":60},{"name":"Three years anniversary","date":"20 Sep 2026","award":60,"back":60,"orig":60}]},
+{"id":"29","name":"Lelum Fernando","dept":"Kitchen","base":30,"give":70,"awards":[{"name":"The host awarded as Leader of the quarter","date":"27 Oct 2026","award":100,"back":70,"orig":100}]},
+{"id":"177","name":"Abhishek  Biswa","dept":"F&B Service","base":0,"give":60,"awards":[{"name":"Three years anniversary","date":"27 Sep 2026","award":60,"back":60,"orig":60}]},
+{"id":"282","name":"Muzoon Albelawi","dept":"Kitchen","base":25,"give":55,"awards":[{"name":"The host awarded as host of the month","date":"14 Sep 2026","award":60,"back":55,"orig":60}]},
+{"id":"140","name":"Omar  Aljohani","dept":"Finance","base":0,"give":50,"awards":[{"name":"Three years anniversary","date":"01 Aug 2026","award":50,"back":50,"orig":60}]},
+{"id":"201","name":"Nagmani Suryavanshi","dept":"Engineering","base":10,"give":45,"awards":[{"name":"Three years anniversary","date":"13 Nov 2026","award":55,"back":45,"orig":60}]},
+{"id":"143","name":"Sooraj Reghunathan","dept":"F&B Service","base":10,"give":45,"awards":[{"name":"Three years anniversary","date":"07 Aug 2026","award":15,"back":15,"orig":60},{"name":"Host Nomination of the month","date":"12 Aug 2026","award":10,"back":10,"orig":10},{"name":"Nominated Sustainability Hero","date":"12 Aug 2026","award":20,"back":20,"orig":20}]},
+{"id":"154","name":"Thagendra Bisunkhe","dept":"Stewarding","base":0,"give":45,"awards":[{"name":"Three years anniversary","date":"03 Sep 2026","award":45,"back":45,"orig":60}]},
+{"id":"173","name":"Mahesh Kumar","dept":"Stewarding","base":0,"give":40,"awards":[{"name":"Three years anniversary","date":"27 Sep 2026","award":30,"back":30,"orig":60},{"name":"Host Nomination of the month","date":"18 Nov 2026","award":10,"back":10,"orig":10}]},
+{"id":"272","name":"Mahesh Sandaruwan","dept":"Kitchen","base":0,"give":40,"awards":[{"name":"The host awarded as host of the month","date":"18 Nov 2026","award":40,"back":40,"orig":60}]},
+{"id":"168","name":"Shaikh Iftekharul Hassan","dept":"Kitchen","base":35,"give":40,"awards":[{"name":"Three years anniversary","date":"21 Sep 2026","award":55,"back":40,"orig":60}]},
+{"id":"190","name":"Sohan Lal","dept":"Finance","base":0,"give":40,"awards":[{"name":"Three years anniversary","date":"22 Oct 2026","award":40,"back":40,"orig":60}]},
+{"id":"149","name":"Devendra Saud","dept":"F&B Service","base":0,"give":35,"awards":[{"name":"Three years anniversary","date":"24 Aug 2026","award":35,"back":35,"orig":60}]},
+{"id":"280","name":"Jyoti Chakma","dept":"Kitchen","base":0,"give":35,"awards":[{"name":"Sustainability Hero Winner","date":"18 Nov 2026","award":15,"back":15,"orig":60},{"name":"One year anniversary","date":"01 Dec 2026","award":20,"back":20,"orig":20}]},
+{"id":"71","name":"Christopher de La Cruz","dept":"Spa","base":0,"give":30,"awards":[{"name":"Nominated Sustainability Hero","date":"27 Oct 2026","award":20,"back":20,"orig":20},{"name":"Host Nomination of the month","date":"27 Oct 2026","award":10,"back":10,"orig":10}]},
+{"id":"219","name":"Feby Ikawati","dept":"Kitchen","base":0,"give":30,"awards":[{"name":"Nominated Sustainability Hero","date":"27 Oct 2026","award":20,"back":20,"orig":20},{"name":"Host Nomination of the month","date":"27 Oct 2026","award":10,"back":10,"orig":10}]},
+{"id":"195","name":"Mamun Nannu Mia","dept":"Engineering","base":0,"give":30,"awards":[{"name":"Three years anniversary","date":"24 Oct 2026","award":30,"back":30,"orig":60}]},
+{"id":"72","name":"AmalJith Suresh","dept":"Kitchen","base":0,"give":25,"awards":[{"name":"Sustainability Hero Winner","date":"12 Aug 2026","award":25,"back":25,"orig":60}]},
+{"id":"167","name":"Anand Bose","dept":"Front Office","base":35,"give":25,"awards":[{"name":"Three years anniversary","date":"20 Sep 2026","award":60,"back":25,"orig":60}]},
+{"id":"275","name":"Mohammad  Sajid","dept":"Spa","base":0,"give":25,"awards":[{"name":"One year anniversary","date":"01 Nov 2026","award":15,"back":15,"orig":20},{"name":"Host Nomination of the month","date":"18 Nov 2026","award":10,"back":10,"orig":10}]},
+{"id":"212","name":"Ashraf Aly","dept":"Kitchen","base":0,"give":20,"awards":[{"name":"Host Nomination of the month","date":"14 Sep 2026","award":10,"back":10,"orig":10},{"name":"Host Nomination of the month","date":"18 Nov 2026","award":10,"back":10,"orig":10}]},
+{"id":"58","name":"Ganesh Yambadi Narsaiah Yambadi","dept":"Kitchen","base":0,"give":20,"awards":[{"name":"Nominated Sustainability Hero","date":"18 Nov 2026","award":20,"back":20,"orig":20}]},
+{"id":"281","name":"Moustafa Jamal","dept":"Kitchen","base":0,"give":20,"awards":[{"name":"One year anniversary","date":"01 Dec 2026","award":20,"back":20,"orig":20}]},
+{"id":"239","name":"Renad Saleh Alghamdi","dept":"Front Office","base":0,"give":20,"awards":[{"name":"Two years anniversary","date":"10 Nov 2026","award":20,"back":20,"orig":40}]},
+{"id":"309","name":"SARA  ALSOBHI","dept":"Front Office","base":0,"give":20,"awards":[{"name":"Nominated Sustainability Hero","date":"12 Aug 2026","award":20,"back":20,"orig":20}]},
+{"id":"268","name":"Shadi Hummdi","dept":"Kitchen","base":0,"give":20,"awards":[{"name":"One year anniversary","date":"12 Oct 2026","award":20,"back":20,"orig":20}]},
+{"id":"114","name":"Shihanah Aljohani","dept":"Kitchen","base":0,"give":20,"awards":[{"name":"Nominated Sustainability Hero","date":"14 Sep 2026","award":20,"back":20,"orig":20}]},
+{"id":"305","name":"Faera Fadli","dept":"F&B Service","base":5,"give":15,"awards":[{"name":"The host awarded as host of the month","date":"27 Oct 2026","award":20,"back":15,"orig":60}]},
+{"id":"116","name":"Abdullah Salmin","dept":"Front Office","base":0,"give":10,"awards":[{"name":"Host Nomination of the month","date":"27 Oct 2026","award":10,"back":10,"orig":10}]},
+{"id":"160","name":"Darusman Putra Maspal","dept":"F&B Service","base":10,"give":10,"awards":[{"name":"Three years anniversary","date":"14 Sep 2026","award":10,"back":10,"orig":60}]},
+{"id":"214","name":"Md Nahid Mia","dept":"Engineering","base":0,"give":10,"awards":[{"name":"Host Nomination of the month","date":"18 Nov 2026","award":10,"back":10,"orig":10}]},
+{"id":"150","name":"Rabin Yogi","dept":"F&B Service","base":0,"give":10,"awards":[{"name":"Three years anniversary","date":"24 Aug 2026","award":10,"back":10,"orig":60}]},
+{"id":"138","name":"Razan Marghalani","dept":"Sales and Marketing","base":0,"give":10,"awards":[{"name":"Host Nomination of the month","date":"14 Sep 2026","award":10,"back":10,"orig":10}]},
+{"id":"312","name":"Ghavesh Saravanan","dept":"Reservations","base":0,"give":5,"awards":[{"name":"Leader nomination of the quarter","date":"27 Oct 2026","award":5,"back":5,"orig":20}]}
+];
+var ADMIN_EMAIL = 'ravindra00737@gmail.com';
+var RESTORE_NAME = 'Carry-forward restored (2026)';
+var RESTORE_NOTE = 'Restored after the 31 Dec 2026 expiry. Carry-forward points, they do not expire.';
+
+var firebaseConfig = {
+apiKey: "AIzaSyDsq9c2468sYFl-RkhZQIF9hnFKONUJL1w",
+authDomain: "hostloyaltyprogram.firebaseapp.com",
+databaseURL: "https://hostloyaltyprogram-default-rtdb.firebaseio.com",
+projectId: "hostloyaltyprogram",
+storageBucket: "hostloyaltyprogram.firebasestorage.app",
+messagingSenderId: "254555925884",
+appId: "1:254555925884:web:94cd19460f148a0db108f9",
+measurementId: "G-PXEGXGEM5C"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+var auth = firebase.auth();
+
+/* ================= state ================= */
+var S = {
+employees: {},          // firebase key -> employee record
+byEmpId: {},            // normalised employee id -> employee record (with .key)
+acts: {},               // employeeActivities key -> record
+txs: {},                // transactions key -> record
+empLoaded: false,
+backup: {done: false, at: 0, fingerprint: ''},
+restoring: false,
+halted: false,
+guard: true,           // lock the restore if the points data moves after the backup
+results: {}             // firebase key -> {status, msg}
+};
+
+/* ================= helpers ================= */
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function normId(v){ var raw = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9]/g, ''); var s = raw.replace(/^0+/, ''); return s || raw; }
+function normName(v){ return String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function fmtNum(n){ return Number(n || 0).toLocaleString('en-US'); }
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function nowStamp(){
+var d = new Date();
+return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+function nowISODate(){
+var d = new Date();
+return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function totalGive(){ return DATA.reduce(function(s, r){ return s + (Number(r.give) || 0); }, 0); }
+
+/* fingerprint of the points data, to make sure the backup matches what we write */
+function fingerprint(emps){
+var keys = Object.keys(emps || {});
+var pts = keys.reduce(function(s, k){ return s + (Number((emps[k] || {}).points) || 0); }, 0);
+return keys.length + '|' + pts;
+}
+
+/* ================= table rendering ================= */
+function findEmployee(id){
+return S.byEmpId[normId(id)] || null;
+}
+function alreadyRestored(emp){
+if(!emp) return false;
+if(emp.carryRestore2026) return true;
+var idn = normId(emp.employeeId);
+for(var k in S.acts){
+var a = S.acts[k] || {};
+if(normId(a.employeeId) === idn && normName(a.activityName) === normName(RESTORE_NAME)) return true;
+}
+for(var t in S.txs){
+var x = S.txs[t] || {};
+if(normId(x.employeeId) === idn && normName(x.activityName) === normName(RESTORE_NAME)) return true;
+}
+return false;
+}
+function hasActLine(emp){
+var idn = normId(emp.employeeId);
+for(var k in S.acts){
+var a = S.acts[k] || {};
+if(normId(a.employeeId) === idn && normName(a.activityName) === normName(RESTORE_NAME)) return true;
+}
+return false;
+}
+function hasTxLine(emp){
+var idn = normId(emp.employeeId);
+for(var t in S.txs){
+var x = S.txs[t] || {};
+if(normId(x.employeeId) === idn && normName(x.activityName) === normName(RESTORE_NAME)) return true;
+}
+return false;
+}
+
+function rowState(row){
+var emp = findEmployee(row.id);
+var res = emp ? S.results[emp.key] : null;
+if(res) return res;
+if(!emp) return {status: 'missing', msg: 'No employee with this ID'};
+if(!emp.expiredYears || !emp.expiredYears['2026']) return {status: 'unstamped', msg: 'No 2026 expiry stamp - not restored'};
+if(alreadyRestored(emp)){
+if(!hasActLine(emp) || !hasTxLine(emp)) return {status: 'repair', msg: 'Points done, history line missing'};
+return {status: 'already', msg: 'Already restored'};
+}
+return {status: 'ready', msg: 'Ready'};
+}
+
+function whyHtml(row){
+var parts = [];
+(row.awards || []).forEach(function(a){
+var label = (Number(a.back) < Number(a.orig))
+? fmtNum(a.back) + ' of ' + fmtNum(a.orig) + ' pts'
+: fmtNum(a.back) + ' pts';
+parts.push('<div><b>' + esc(label) + '</b> &middot; ' + esc(a.name) + ', ' + esc(a.date) + '</div>');
+});
+return parts.join('');
+}
+
+function badge(st){
+if(st === 'ready') return '';
+var map = {working: ['b-work', 'Working'], done: ['b-done', 'Done'],
+already: ['b-skip', 'Already restored'], repair: ['b-work', 'Needs the history line'], missing: ['b-fail', 'Not found'],
+unstamped: ['b-skip', 'Skipped'], failed: ['b-fail', 'Failed']};
+var m = map[st] || ['b-skip', st];
+return '<span class="badge ' + m[0] + '">' + esc(m[1]) + '</span>';
+}
+
+function render(){
+var body = document.getElementById('table-body');
+var html = '';
+var sumNow = 0, sumPending = 0, sumNew = 0, count = 0, doneCount = 0;
+DATA.forEach(function(row){
+var emp = findEmployee(row.id);
+var st = rowState(row);
+var settled = (st.status === 'done' || st.status === 'already');
+var nowPts = emp ? (Number(emp.points) || 0) : Number(row.base) || 0;
+var give = Number(row.give || 0);
+var newPts = settled ? nowPts : nowPts + give;
+sumNow += nowPts; if(!settled) sumPending += give; sumNew += newPts; count++; if(settled) doneCount++;
+var cls = st.status === 'done' ? ' class="is-done"' : (st.status === 'failed' ? ' class="is-fail"' : '');
+var changed = (!settled && emp && Number(row.base) !== nowPts)
+? '<div class="drift">balance changed since the list was prepared (was ' + fmtNum(row.base) + ')</div>' : '';
+html += '<tr' + cls + '>'
++ '<td class="id">' + esc(row.id) + '</td>'
++ '<td class="cell-emp"><div class="empname"><span class="id-inline">' + esc(row.id) + '</span>' + esc(emp ? emp.name : row.name) + '</div>'
++ '<div style="margin-top:4px;">' + badge(st.status) + '</div>' + changed
++ '<div class="why-mobile">' + whyHtml(row) + '</div></td>'
++ '<td class="num" data-label="Points now">' + fmtNum(nowPts) + '</td>'
++ '<td class="num ' + (settled ? 'give-done' : 'give') + '" data-label="Give back">' + (settled ? '&#10003; ' + fmtNum(give) : '+' + fmtNum(give)) + '</td>'
++ '<td class="num" data-label="New balance">' + fmtNum(newPts) + '</td>'
++ '<td class="why">' + whyHtml(row) + '</td>'
++ '</tr>';
+});
+body.innerHTML = html;
+document.getElementById('table-foot').innerHTML = '<tr><td data-label="Employees">' + count + '</td><td class="tlabel">employees</td>'
++ '<td class="num" data-label="Points now">' + fmtNum(sumNow) + '</td><td class="num" data-label="Left to give">' + (sumPending ? '+' + fmtNum(sumPending) : '0') + '</td>'
++ '<td class="num" data-label="New balance">' + fmtNum(sumNew) + '</td><td class="blank"></td></tr>';
+document.getElementById('k-emp').textContent = count + ' employees';
+document.getElementById('k-give').textContent = doneCount === count
+? fmtNum(totalGive()) + ' points restored'
+: (sumPending === totalGive() ? fmtNum(sumPending) + ' points to give back' : fmtNum(sumPending) + ' of ' + fmtNum(totalGive()) + ' points left to give');
+document.getElementById('k-now').textContent = fmtNum(sumNow) + ' points held now';
+document.getElementById('n-emp').textContent = count;
+document.getElementById('c-points').textContent = fmtNum(sumPending);
+document.getElementById('c-emp').textContent = count;
+updateRestoreButton();
+}
+
+/* ================= backup ================= */
+function downloadJson(obj, filename){
+var blob = new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'});
+var url = URL.createObjectURL(blob);
+var a = document.createElement('a');
+a.href = url; a.download = filename;
+document.body.appendChild(a);
+a.click();
+setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+}
+function setBackupLocked(msg){
+var b = document.getElementById('restore-btn');
+b.disabled = true;
+document.getElementById('restore-hint').textContent = msg;
+}
+/* keeps the Restore button in step with what is actually left to do */
+function updateRestoreButton(){
+var btn = document.getElementById('restore-btn');
+if(S.restoring) return;
+var pending = DATA.filter(function(row){ var st = rowState(row).status; return st === 'ready' || st === 'repair'; });
+if(!S.backup.done){
+btn.disabled = true;
+if(document.getElementById('backup-status').textContent.indexOf('Not downloaded') === 0) document.getElementById('restore-hint').textContent = 'Locked until the backup is downloaded.';
+return;
+}
+if(!pending.length){
+btn.disabled = true;
+document.getElementById('restore-hint').textContent = 'Every employee on this list is already restored. Nothing left to do.';
+return;
+}
+btn.disabled = false;
+document.getElementById('c-emp').textContent = pending.length;
+document.getElementById('restore-hint').textContent = pending.length + ' of ' + DATA.length + ' employee(s) still to restore.';
+}
+function doBackup(){
+var btn = document.getElementById('backup-btn');
+var errEl = document.getElementById('backup-error');
+var statusEl = document.getElementById('backup-status');
+errEl.classList.add('hidden');
+btn.disabled = true;
+statusEl.textContent = 'Reading the database...';
+Promise.all([
+db.ref('loyalty/employees').once('value'),
+db.ref('loyalty/transactions').once('value'),
+db.ref('loyalty/employeeActivities').once('value')
+]).then(function(snaps){
+var emps = snaps[0].val() || {};
+var payload = {
+exportedAt: new Date().toISOString(),
+exportedAtLocal: nowStamp(),
+exportedFrom: 'restore.html',
+note: 'Backup taken before restoring carry-forward points. Contains employee records (including login details), activity records and the full transaction history. Keep this file private.',
+employees: emps,
+transactions: snaps[1].val() || {},
+employeeActivities: snaps[2].val() || {}
+};
+var d = new Date();
+var name = 'myrewards-backup-before-restore-' + d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+downloadJson(payload, name);
+S.backup = {done: true, at: nowStamp(), fingerprint: fingerprint(emps)};
+statusEl.innerHTML = '<span class="ok">Downloaded ' + esc(name) + '</span> at ' + esc(S.backup.at)
++ '. Employees in the backup: ' + Object.keys(emps).length + '.';
+btn.disabled = false;
+btn.textContent = 'Download backup again';
+updateRestoreButton();
+}).catch(function(e){
+btn.disabled = false;
+statusEl.textContent = 'Not downloaded yet.';
+errEl.textContent = 'Could not read the database: ' + ((e && e.message) ? e.message : 'unknown error');
+errEl.classList.remove('hidden');
+});
+}
+
+/* ================= restore ================= */
+function logLine(text, cls){
+var log = document.getElementById('log');
+log.classList.remove('hidden');
+var d = document.createElement('div');
+if(cls) d.className = cls;
+d.textContent = text;
+log.appendChild(d);
+log.scrollTop = log.scrollHeight;
+}
+
+function restoreOne(row){
+var emp = findEmployee(row.id);
+if(!emp) return Promise.reject(new Error('employee record not found'));
+var give = Number(row.give) || 0;
+var empKey = emp.key;
+var actKey = 'carryRestore2026_' + empKey;
+var txKey = 'carryRestore2026_' + empKey;
+var state = rowState(row);
+
+var pointsPromise;
+if(state.status === 'repair'){
+/* points already added on an earlier run; only the history line is missing */
+pointsPromise = Promise.resolve({committed: true, points: Number(emp.points) || 0});
+} else {
+pointsPromise = db.ref('loyalty/employees/' + empKey).transaction(function(cur){
+if(!cur) return cur;
+if(cur.carryRestore2026) return;                 /* already done: abort */
+var pts = Number(cur.points) || 0;
+cur.points = pts + give;
+cur.carryRestore2026 = {points: give, ts: Date.now(), activityKey: actKey, by: 'restore.html'};
+return cur;
+}).then(function(res){
+if(!res.committed) return {committed: false, points: null};
+var v = res.snapshot.val() || {};
+return {committed: true, points: Number(v.points) || 0};
+});
+}
+
+return pointsPromise.then(function(res){
+if(!res.committed) return {skipped: true, msg: 'Already restored by another tab'};
+var newPoints = res.points;
+var d = new Date();
+var actRec = {
+employeeId: String(emp.employeeId),
+employeeName: emp.name || '',
+employeeDept: emp.department || '',
+activityName: RESTORE_NAME,
+points: give,
+activityDate: nowISODate(),
+month: d.getMonth() + 1,
+monthName: ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getMonth()],
+year: d.getFullYear(),
+remarks: RESTORE_NOTE,
+addedBy: 'admin-restore',
+createdAt: Date.now(),
+neverExpires: true
+};
+var txRec = {
+employeeId: String(emp.employeeId),
+employeeName: emp.name || '',
+type: 'earn',
+activityName: RESTORE_NAME,
+points: give,
+runningBalance: newPoints,
+addedBy: 'admin-restore',
+timestamp: Date.now(),
+neverExpires: true,
+remarks: RESTORE_NOTE,
+note: RESTORE_NOTE
+};
+return db.ref('loyalty/employeeActivities/' + actKey).set(actRec).then(function(){
+return db.ref('loyalty/transactions/' + txKey).set(txRec);
+}).then(function(){
+return {done: true, points: newPoints};
+});
+}).catch(function(e){
+var msg = (e && e.message) ? e.message : 'unknown error';
+var err = new Error(msg);
+throw err;
+});
+}
+
+function runRestore(){
+if(S.restoring) return;
+/* a row that failed on the last run must be tried again */
+Object.keys(S.results).forEach(function(k){ if(S.results[k] && S.results[k].status === 'failed') delete S.results[k]; });
+var queue = DATA.filter(function(row){
+var st = rowState(row).status;
+return st === 'ready' || st === 'repair';
+});
+if(!queue.length){
+document.getElementById('confirm-panel').classList.add('hidden');
+document.getElementById('restore-btn').disabled = true;
+var s0 = document.getElementById('summary');
+s0.classList.remove('hidden'); s0.classList.remove('warn');
+s0.textContent = 'Nothing to do: every employee on this list is already restored.';
+document.getElementById('restore-hint').textContent = 'Nothing left to restore.';
+return;
+}
+S.restoring = true;
+S.halted = false;
+S.guard = false;
+document.getElementById('confirm-panel').classList.add('hidden');
+document.getElementById('restore-btn').disabled = true;
+document.getElementById('backup-btn').disabled = true;
+document.getElementById('restore-hint').textContent = 'Restoring...';
+var i = 0, added = 0, skipped = 0, failed = 0;
+function step(){
+if(i >= queue.length){
+S.restoring = false;
+document.getElementById('backup-btn').disabled = false;
+var sum = document.getElementById('summary');
+sum.classList.remove('hidden');
+sum.classList.remove('warn');
+sum.textContent = 'Finished: ' + added + ' employee(s) restored' + (skipped ? ', ' + skipped + ' skipped' : '')
++ (failed ? ', ' + failed + ' failed' : '') + '. Every restored point now shows as Carried Forward on the employee pages.';
+document.getElementById('restore-hint').textContent = failed ? 'Stopped after a failure. Read the log above.' : 'Done.';
+render();
+return;
+}
+var row = queue[i];
+var emp = findEmployee(row.id);
+S.results[emp.key] = {status: 'working', msg: 'Working'};
+render();
+restoreOne(row).then(function(r){
+i++;
+if(r && r.skipped){ skipped++; S.results[emp.key] = {status: 'already', msg: 'Already restored'}; logLine('- ' + row.id + ' ' + (emp.name || '') + ': already restored, skipped', 'l-skip'); }
+else { added++; S.results[emp.key] = {status: 'done', msg: 'Restored'}; logLine('+ ' + row.id + ' ' + (emp.name || '') + ': +' + row.give + ' points (balance ' + r.points + ')', 'l-ok'); }
+render();
+setTimeout(step, 120);
+}).catch(function(e){
+i++; failed++; S.halted = true;
+S.results[emp.key] = {status: 'failed', msg: (e && e.message) ? e.message : 'failed'};
+logLine('x ' + row.id + ' ' + (emp.name || '') + ': ' + ((e && e.message) ? e.message : 'failed'), 'l-fail');
+var sum = document.getElementById('summary');
+sum.classList.remove('hidden');
+sum.classList.add('warn');
+sum.textContent = 'Stopped at ' + (emp.name || row.id) + ' (' + (e && e.message ? e.message : 'error') + '). ' + added + ' employee(s) were restored before it stopped. The other employees were not touched. Press Restore points again to continue - anyone already restored is skipped.';
+S.restoring = false;
+document.getElementById('backup-btn').disabled = false;
+document.getElementById('restore-btn').disabled = false;
+document.getElementById('restore-hint').textContent = 'Stopped after a failure. Read the log above.';
+render();
+});
+}
+step();
+}
+
+/* ================= firebase listeners ================= */
+function rebuildIndex(){
+S.byEmpId = {};
+Object.keys(S.employees).forEach(function(k){
+var e = S.employees[k] || {};
+e.key = k;
+S.byEmpId[normId(e.employeeId)] = e;
+});
+}
+function attachData(){
+db.ref('loyalty/employees').on('value', function(snap){
+S.employees = snap.val() || {};
+S.empLoaded = true;
+rebuildIndex();
+/* if the points data moved on after the backup, lock the restore again
+   (only before the first restore: our own writes change it too) */
+if(S.guard && S.backup.done && fingerprint(S.employees) !== S.backup.fingerprint && !S.restoring){
+S.backup.done = false;
+document.getElementById('restore-btn').disabled = true;
+document.getElementById('restore-hint').textContent = 'The data changed after your backup. Download a fresh backup first.';
+document.getElementById('backup-status').innerHTML = '<span style="color:#b45309;font-weight:700;">The database changed since the backup at ' + esc(S.backup.at) + '. Download it again.</span>';
+}
+render();
+}, function(err){
+document.getElementById('login-error').textContent = 'Could not read the database: ' + ((err && err.message) ? err.message : 'unknown error');
+});
+db.ref('loyalty/employeeActivities').on('value', function(snap){ S.acts = snap.val() || {}; render(); });
+db.ref('loyalty/transactions').on('value', function(snap){ S.txs = snap.val() || {}; render(); });
+}
+function showApp(){
+document.getElementById('login-card').classList.add('hidden');
+document.getElementById('app').classList.remove('hidden');
+attachData();
+render();
+}
+function showLogin(){
+document.getElementById('app').classList.add('hidden');
+document.getElementById('login-card').classList.remove('hidden');
+}
+
+/* ================= events ================= */
+document.getElementById('login-btn').addEventListener('click', function(){
+var el = document.getElementById('login-password');
+var errEl = document.getElementById('login-error');
+var btn = document.getElementById('login-btn');
+var pw = el.value;
+errEl.classList.add('hidden');
+if(!pw){ errEl.textContent = 'Please enter the admin password.'; errEl.classList.remove('hidden'); return; }
+btn.disabled = true; btn.textContent = 'Checking...';
+auth.signInWithEmailAndPassword(ADMIN_EMAIL, pw).then(function(){
+el.value = ''; btn.disabled = false; btn.textContent = 'Login';
+}).catch(function(err){
+btn.disabled = false; btn.textContent = 'Login'; el.value = '';
+var code = (err && err.code) || '';
+var msg = 'Invalid password!';
+if(code === 'auth/too-many-requests') msg = 'Too many attempts. Please wait a few minutes and try again.';
+else if(code === 'auth/user-not-found') msg = 'The admin account does not exist in Firebase yet.';
+else if(code === 'auth/operation-not-allowed') msg = 'Email/password sign-in is not switched on in Firebase Authentication.';
+else if(code === 'auth/network-request-failed') msg = 'Network problem. Please check your internet and try again.';
+else if(code === 'auth/invalid-email') msg = 'The admin account email is not valid.';
+errEl.textContent = msg; errEl.classList.remove('hidden');
+});
+});
+document.getElementById('login-password').addEventListener('keydown', function(e){
+if(e.key === 'Enter') document.getElementById('login-btn').click();
+});
+document.getElementById('backup-btn').addEventListener('click', doBackup);
+document.getElementById('restore-btn').addEventListener('click', function(){
+if(!S.backup.done) return;
+var pending = DATA.filter(function(row){ var st = rowState(row).status; return st === 'ready' || st === 'repair'; });
+if(!pending.length) return;
+document.getElementById('confirm-panel').classList.remove('hidden');
+document.getElementById('restore-btn').disabled = true;
+document.getElementById('restore-hint').textContent = 'Confirm below to start.';
+});
+document.getElementById('confirm-no').addEventListener('click', function(){
+document.getElementById('confirm-panel').classList.add('hidden');
+updateRestoreButton();
+});
+document.getElementById('confirm-yes').addEventListener('click', runRestore);
+
+auth.onAuthStateChanged(function(user){
+if(user && String(user.email || '').toLowerCase() === ADMIN_EMAIL){ showApp(); }
+else { showLogin(); }
+});
+
+render();
+</script>
+</body>
+</html>
