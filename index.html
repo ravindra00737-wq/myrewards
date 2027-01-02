@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- myrewards build v2027-01-01.1 - adds the admin "Run expiry now" (preview, backup, run) -->
+<!-- myrewards build v2027-01-02.1 - untracked points are placed at the start of the ledger, so a spend uses them before a never-expire award -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -2188,19 +2188,29 @@ transactions.filter(x => normId(x.employeeId) === normId(emp.employeeId) && (x.t
 const ey = emp.expiredYears || {};
 Object.keys(ey).forEach(y => ev.push({t: Number((ey[y] || {}).ts) || 0, k: 'expire', y: Number(y)}));
 ev.sort((a,b) => a.t - b.t);
-let carry = 0; let lots = [];
-const take = (n) => { lots.sort((a,b) => a.y - b.y); for(const l of lots) { if(n <= 0) break; const d = Math.min(l.amt, n); l.amt -= d; n -= d; } lots = lots.filter(l => l.amt > 0); const c = Math.min(carry, n); carry -= c; };
+// Untracked points (hand edits / imports with no history) sit at the START of the timeline, so a spend
+// uses them before any never-expire award. Their amount is the one that reconciles with the stored balance.
+let uy = EXPIRY_START_YEAR; while(ey[uy]) uy++; // untracked points expire at the next pending 31 Dec
+const replay = (seed) => {
+const st = {carry: 0, lots: seed > 0 ? [{y: uy, amt: seed}] : []};
+const take = (n) => { st.lots.sort((a,b) => a.y - b.y); for(const l of st.lots) { if(n <= 0) break; const d = Math.min(l.amt, n); l.amt -= d; n -= d; } st.lots = st.lots.filter(l => l.amt > 0); const c = Math.min(st.carry, n); st.carry -= c; };
 ev.forEach(e => {
-if(e.k === 'earn') { if(e.never) carry += e.p; else lots.push({y: e.y, amt: e.p}); }
+if(e.k === 'earn') { if(e.never) st.carry += e.p; else st.lots.push({y: e.y, amt: e.p}); }
 else if(e.k === 'spend') take(e.p);
-else if(e.k === 'cancel') lots.push({y: new Date(e.t).getFullYear(), amt: e.p});
-else if(e.k === 'expire') lots = lots.filter(l => l.y > e.y);
+else if(e.k === 'cancel') st.lots.push({y: new Date(e.t).getFullYear(), amt: e.p});
+else if(e.k === 'expire') st.lots = st.lots.filter(l => l.y > e.y);
 });
+return {st: st, take: take};
+};
 // reconcile with the real stored balance (hand edits / imports have no history)
 const actual = Math.max(0, Number(emp.points) || 0);
-const total = carry + lots.reduce((s,l) => s + l.amt, 0);
-if(actual > total) { let uy = EXPIRY_START_YEAR; while(ey[uy]) uy++; lots.push({y: uy, amt: actual - total}); } // untracked points expire at the next pending 31 Dec
-else if(actual < total) take(total - actual);
+const ledgerTotal = (st) => st.carry + st.lots.reduce((s,l) => s + l.amt, 0);
+let seed = 0; let run = replay(0);
+for(let i = 0; i < 8; i++) { const gap = actual - ledgerTotal(run.st); if(gap <= 0) break; seed += gap; run = replay(seed); }
+const carry = run.st.carry; const lots = run.st.lots;
+const total = ledgerTotal(run.st);
+if(actual > total) lots.push({y: uy, amt: actual - total}); // untracked points expire at the next pending 31 Dec
+else if(actual < total) run.take(total - actual);
 return {carry: carry, lots: lots};
 }
 function getBuckets(emp) { const L = buildLedger(emp); return {carry: L.carry, expiring: L.lots.reduce((s,l) => s + l.amt, 0)}; }
